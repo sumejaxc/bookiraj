@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
+import { SALONS_QUERY_KEY } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
+import { useSession } from '../auth/useSession';
 
 export type Mode = 'client' | 'salon';
 export type SalonSummary = { id: string; name: string };
@@ -21,27 +23,35 @@ export function resetModeOverride() {
   emit();
 }
 
+export function setModeOverride(m: Mode) {
+  override = m;
+  emit();
+}
+
 export function setSelectedSalon(id: string) {
   selectedSalonId = id;
   emit();
 }
 
-export const SALONS_QUERY_KEY = ['my-salons'] as const;
+export { SALONS_QUERY_KEY };
+
+export const peekModeOverride = () => override;
 
 export function useMode() {
   const mo = useSyncExternalStore(subscribe, () => override);
   const sel = useSyncExternalStore(subscribe, () => selectedSalonId);
 
+  const { session } = useSession();
+  const uid = session?.user.id;
+
   const { data } = useQuery({
-    queryKey: SALONS_QUERY_KEY,
+    queryKey: [...SALONS_QUERY_KEY, uid],
+    enabled: !!uid,
     queryFn: async (): Promise<SalonSummary[]> => {
-      const { data: s } = await supabase.auth.getSession();
-      const uid = s.session?.user.id;
-      if (!uid) return [];
       const { data: rows, error } = await supabase
         .from('salon_members')
         .select('salon_id, salons(id, name)')
-        .eq('user_id', uid);
+        .eq('user_id', uid as string);
       if (error) throw error;
       const seen = new Set<string>();
       const out: SalonSummary[] = [];
@@ -55,7 +65,7 @@ export function useMode() {
     },
   });
 
-  const salons = data ?? [];
+  const salons = uid ? (data ?? []) : [];
   const canUseSalon = salons.length > 0;
   const mode: Mode = canUseSalon ? (mo ?? 'salon') : 'client';
   const salonId = canUseSalon ? (salons.find((s) => s.id === sel)?.id ?? salons[0].id) : null;
@@ -65,9 +75,6 @@ export function useMode() {
     canUseSalon,
     salonId,
     salons,
-    setMode(m: Mode) {
-      override = m;
-      emit();
-    },
+    setMode: setModeOverride,
   };
 }

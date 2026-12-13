@@ -10,6 +10,7 @@ jest.mock('../src/lib/supabase', () => ({
   supabase: {
     auth: {
       getSession: jest.fn().mockResolvedValue({ data: { session: { user: { id: 'u1' } } } }),
+      onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
     },
     from: jest.fn(() => ({
       select: () => ({ eq: () => Promise.resolve({ data: mockRows, error: null }) }),

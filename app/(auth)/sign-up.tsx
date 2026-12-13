@@ -33,7 +33,7 @@ export default function SignUp() {
         password,
         locale: i18n.language === 'en' ? 'en' : 'bs',
       });
-      router.replace('/(auth)/verify-email');
+      router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim() } });
     } catch (e) {
       setError(t(`errors.${rpcErrorKey(e)}`));
     } finally {

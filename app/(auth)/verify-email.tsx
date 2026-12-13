@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
@@ -10,18 +10,28 @@ import { supabase } from '../../src/lib/supabase';
 export default function VerifyEmail() {
   const { t } = useTranslation();
   const router = useRouter();
+  const params = useLocalSearchParams<{ email?: string }>();
   const [message, setMessage] = useState<string | null>(null);
 
+  async function currentEmail(): Promise<string | undefined> {
+    if (params.email) return params.email;
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.email;
+  }
+
   async function check() {
-    const { data } = await supabase.auth.refreshSession();
-    if (data.session?.user.email_confirmed_at) router.replace('/');
-    else setMessage(t('auth.verifyStillPending'));
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.data.session?.user.email_confirmed_at) return router.replace('/');
+    }
+    const email = await currentEmail();
+    router.replace({ pathname: '/(auth)/sign-in', params: email ? { email } : {} });
   }
 
   async function resend() {
-    const { data } = await supabase.auth.getSession();
-    const email = data.session?.user.email;
-    if (!email) return;
+    const email = await currentEmail();
+    if (!email) return setMessage(t('errors.unknown'));
     try {
       await resendVerification(email);
       setMessage(t('auth.resent'));

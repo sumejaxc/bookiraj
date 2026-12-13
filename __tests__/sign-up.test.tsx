@@ -6,8 +6,9 @@ import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
 
 jest.mock('../src/api/auth', () => ({ signUp: jest.fn().mockResolvedValue(undefined) }));
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   Link: ({ children }: { children: React.ReactNode }) => {
     const { Text } = require('react-native');
     return <Text>{children}</Text>;
@@ -66,4 +67,16 @@ test('a full form calls signUp with exactly the typed values', async () => {
     password: 'secret123',
     locale: 'en',
   });
+});
+
+test('successful sign-up navigates to verify-email with the email', async () => {
+  await render(<SignUp />);
+  await fill(full);
+  await fireEvent.press(screen.getByText(en.auth.signUp));
+  await waitFor(() =>
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/(auth)/verify-email',
+      params: { email: 'amra@example.com' },
+    }),
+  );
 });

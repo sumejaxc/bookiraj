@@ -1,29 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import * as Localization from 'expo-localization';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { useSession } from '../src/features/auth/useSession';
+import { AuthGate } from '../src/features/auth/AuthGate';
 import { initI18n } from '../src/lib/i18n';
-
-const queryClient = new QueryClient();
-
-function AuthGate({ children }: { children: React.ReactNode }) {
-  const { session, loading } = useSession();
-  const segments = useSegments();
-  const router = useRouter();
-  const group = segments[0] as string | undefined;
-  const unverified = !!session && !session.user.email_confirmed_at;
-
-  useEffect(() => {
-    if (loading) return;
-    const onVerify = group === '(auth)' && (segments as string[])[1] === 'verify-email';
-    if (unverified && !onVerify) router.replace('/(auth)/verify-email');
-    else if (!unverified && session && group === '(auth)') router.replace('/');
-  }, [loading, session, unverified, group, segments, router]);
-
-  return <>{children}</>;
-}
+import { queryClient } from '../src/lib/queryClient';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);

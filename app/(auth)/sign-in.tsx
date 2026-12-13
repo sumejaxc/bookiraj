@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -9,7 +9,8 @@ import { formStyles as s } from '../../src/features/auth/styles';
 export default function SignIn() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(params.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,11 @@ export default function SignIn() {
     try {
       await signIn(email.trim(), password);
       router.replace('/');
-    } catch {
+    } catch (e) {
+      if ((e as { code?: string } | null)?.code === 'email_not_confirmed') {
+        router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim() } });
+        return;
+      }
       setError(t('auth.signInFailed'));
     } finally {
       setBusy(false);

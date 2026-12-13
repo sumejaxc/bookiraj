@@ -1,3 +1,4 @@
+import { SALONS_QUERY_KEY, queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
 
 export type SignUpInput = {
@@ -24,6 +25,8 @@ export async function signIn(email: string, password: string): Promise<void> {
   if (error) throw error;
   const { error: claimError } = await supabase.rpc('claim_staff_invites');
   if (claimError) throw claimError;
+  // Staff invites may have just granted salon access; refetch any cached salon list.
+  await queryClient.invalidateQueries({ queryKey: SALONS_QUERY_KEY });
 }
 
 export async function signOut(): Promise<void> {
