@@ -121,6 +121,8 @@
     "removePhoto": "Remove",
     "noPhotos": "No photos yet.",
     "edit": "Edit",
-    "back": "Back"
+    "back": "Back",
+    "loadFailed": "Could not load. Please try again.",
+    "staffDoes": "Services this hairdresser does"
   }
 }

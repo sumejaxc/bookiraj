@@ -392,6 +392,15 @@ isOneToOne: false
                            },
 "normalize_phone":
 { Args: { "p": string }; Returns: string
+                           },
+"replace_working_hours":
+{ Args: { "p_rows": Json,"p_staff_id": string }; Returns: undefined
+                           },
+"set_service_staff":
+{ Args: { "p_service_id": string,"p_staff_ids": (string)[] }; Returns: undefined
+                           },
+"set_staff_services":
+{ Args: { "p_service_ids": (string)[],"p_staff_id": string }; Returns: undefined
                            }
           }
           Enums: {

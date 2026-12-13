@@ -105,14 +105,12 @@ export async function saveService(input: ServiceInput): Promise<string> {
   if (error) throw error;
   const serviceId = data.id;
 
-  const { error: delError } = await supabase.from('staff_services').delete().eq('service_id', serviceId);
-  if (delError) throw delError;
-  if (input.staffIds.length > 0) {
-    const { error: insError } = await supabase
-      .from('staff_services')
-      .insert(input.staffIds.map((staff_id) => ({ staff_id, service_id: serviceId })));
-    if (insError) throw insError;
-  }
+  // Atomic: a failed call leaves the existing links untouched.
+  const { error: linkError } = await supabase.rpc('set_service_staff', {
+    p_service_id: serviceId,
+    p_staff_ids: input.staffIds,
+  });
+  if (linkError) throw linkError;
   return serviceId;
 }
 
@@ -135,6 +133,7 @@ export async function saveStaff(input: {
   displayName: string;
   photoUri?: string;
   inviteEmail?: string;
+  serviceIds?: string[];
 }): Promise<string> {
   const name = input.displayName.trim();
   if (!name) throw new Error(t('setup.required'));
@@ -154,6 +153,7 @@ export async function saveStaff(input: {
     .select('id')
     .single();
   if (error) throw error;
+  if (input.serviceIds) await setStaffServices(data.id, input.serviceIds);
   const email = input.inviteEmail?.trim();
   if (email) {
     const { error: invError } = await supabase
@@ -162,6 +162,14 @@ export async function saveStaff(input: {
     if (invError) throw invError;
   }
   return data.id;
+}
+
+export async function setStaffServices(staffId: string, serviceIds: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_staff_services', {
+    p_staff_id: staffId,
+    p_service_ids: serviceIds,
+  });
+  if (error) throw error;
 }
 
 export async function setStaffActive(id: string, active: boolean): Promise<void> {
@@ -177,12 +185,8 @@ export async function saveWorkingHours(staffId: string, rows: WorkingHoursRow[])
       throw new Error(t('setup.hoursInvalid'));
     }
   }
-  const { error: delError } = await supabase.from('working_hours').delete().eq('staff_id', staffId);
-  if (delError) throw delError;
-  if (rows.length === 0) return;
-  const { error } = await supabase.from('working_hours').insert(
-    rows.map((r) => ({ staff_id: staffId, weekday: r.weekday, start_time: r.start, end_time: r.end })),
-  );
+  // Atomic: if any row is rejected the existing hours stay as they were.
+  const { error } = await supabase.rpc('replace_working_hours', { p_staff_id: staffId, p_rows: rows });
   if (error) throw error;
 }
 

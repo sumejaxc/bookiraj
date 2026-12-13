@@ -121,6 +121,8 @@
     "removePhoto": "Ukloni",
     "noPhotos": "Još nema fotografija.",
     "edit": "Uredi",
-    "back": "Nazad"
+    "back": "Nazad",
+    "loadFailed": "Učitavanje nije uspjelo. Pokušajte ponovo.",
+    "staffDoes": "Usluge koje ovaj frizer radi"
   }
 }
