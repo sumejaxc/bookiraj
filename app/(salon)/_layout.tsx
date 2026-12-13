@@ -10,6 +10,7 @@ export default function SalonLayout() {
   return (
     <Tabs>
       <Tabs.Screen name="calendar" options={{ title: t('tabs.calendar') }} />
+      <Tabs.Screen name="setup" options={{ title: t('tabs.setup'), headerShown: false }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
   );
