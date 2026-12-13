@@ -124,5 +124,13 @@
     "back": "Back",
     "loadFailed": "Could not load. Please try again.",
     "staffDoes": "Services this hairdresser does"
+  },
+  "salons": {
+    "empty": "No salons found.",
+    "allCities": "All cities",
+    "services": "Services",
+    "staff": "Hairdressers",
+    "book": "Book",
+    "minutes": "{{count}} min"
   }
 }

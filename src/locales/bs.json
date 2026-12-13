@@ -124,5 +124,13 @@
     "back": "Nazad",
     "loadFailed": "Učitavanje nije uspjelo. Pokušajte ponovo.",
     "staffDoes": "Usluge koje ovaj frizer radi"
+  },
+  "salons": {
+    "empty": "Nema pronađenih salona.",
+    "allCities": "Svi gradovi",
+    "services": "Usluge",
+    "staff": "Frizeri",
+    "book": "Rezerviši",
+    "minutes": "{{count}} min"
   }
 }
