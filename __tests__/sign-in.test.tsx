@@ -54,3 +54,14 @@ test('email is prefilled from the route param', async () => {
   await render(<SignIn />);
   expect(screen.getByPlaceholderText(en.auth.email).props.value).toBe('pre@fill.com');
 });
+
+test('after sign-in, a pending return target (booking Confirm) wins over home', async () => {
+  const { setAfterSignIn, clearAfterSignIn } = require('../src/features/auth/afterSignIn');
+  const target = { pathname: '/book/[salonId]', params: { salonId: 's1', resume: '1' } };
+  setAfterSignIn(target);
+  (signIn as jest.Mock).mockResolvedValue(undefined);
+  await render(<SignIn />);
+  await submit();
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(target));
+  clearAfterSignIn();
+});

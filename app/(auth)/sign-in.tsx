@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Field } from '../../src/components/Field';
 
 import { signIn } from '../../src/api/auth';
+import { peekAfterSignIn } from '../../src/features/auth/afterSignIn';
 import { formStyles as s } from '../../src/features/auth/styles';
 
 export default function SignIn() {
@@ -23,7 +24,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       await signIn(email.trim(), password);
-      router.replace('/');
+      router.replace(peekAfterSignIn() ?? '/');
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'email_not_confirmed') {
         router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim() } });

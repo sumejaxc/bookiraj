@@ -1,0 +1,102 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import Book from '../app/(client)/book/[salonId]';
+import { createBooking, getAvailableSlots } from '../src/api/booking';
+import { getSalon } from '../src/api/salons';
+import { initI18n } from '../src/lib/i18n';
+import en from '../src/locales/en.json';
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
+jest.mock('../src/api/salons', () => ({ getSalon: jest.fn() }));
+jest.mock('../src/api/booking', () => ({
+  getAvailableSlots: jest.fn(),
+  createBooking: jest.fn(),
+}));
+jest.mock('../src/features/auth/useSession', () => ({
+  useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }),
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useLocalSearchParams: () => ({ salonId: 'sal1', serviceId: 'colour' }),
+}));
+
+beforeAll(() => initI18n('en'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  (getSalon as jest.Mock).mockResolvedValue({
+    id: 'sal1',
+    name: 'Salon Demo',
+    city: 'Sarajevo',
+    address: null,
+    coverPhotoUrl: null,
+    description: null,
+    phone: '061 123 456',
+    photos: [],
+    bookingHorizonDays: 30,
+    staff: [
+      { id: 'st1', name: 'Amra', photoUrl: null, serviceIds: ['colour', 'cut'] },
+      { id: 'st2', name: 'Belma', photoUrl: null, serviceIds: ['cut'] },
+    ],
+    services: [
+      { id: 'colour', name: 'Colouring', price: 70, minutes: 90 },
+      { id: 'cut', name: 'Haircut', price: 30, minutes: 30 },
+    ],
+  });
+  (getAvailableSlots as jest.Mock).mockResolvedValue([
+    { staffId: 'st1', startsAt: '2027-03-01T08:00:00Z' },
+  ]);
+});
+
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+      {ui}
+    </QueryClientProvider>,
+  );
+
+async function walkToConfirm() {
+  await wrap(<Book />);
+  expect(await screen.findByText('Colouring')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Haircut'));
+  expect(screen.getByText(/100,00 KM/)).toBeTruthy();
+  await fireEvent.press(screen.getByText(en.booking.next));
+  // Only hairdressers who do all chosen services are offered.
+  expect(await screen.findByText(en.booking.anyone)).toBeTruthy();
+  expect(screen.getByText('Amra')).toBeTruthy();
+  expect(screen.queryByText('Belma')).toBeNull();
+  await fireEvent.press(screen.getByText(en.booking.anyone));
+  await fireEvent.press(screen.getAllByTestId(/^day-/)[0]);
+  await fireEvent.press(await screen.findByLabelText('09:00 Amra'));
+  expect(await screen.findByText(en.booking.confirm)).toBeTruthy();
+}
+
+test('a success shows the confirmation with the total for colouring + haircut', async () => {
+  (createBooking as jest.Mock).mockResolvedValue('b1');
+  await walkToConfirm();
+  expect(getAvailableSlots).toHaveBeenCalledWith(
+    expect.objectContaining({ salonId: 'sal1', serviceIds: ['colour', 'cut'], staffId: undefined }),
+  );
+  await fireEvent.press(screen.getByText(en.booking.confirm));
+  expect(await screen.findByText(en.booking.booked)).toBeTruthy();
+  expect(screen.getByText(/100,00 KM/)).toBeTruthy();
+  expect(createBooking).toHaveBeenCalledWith({
+    salonId: 'sal1',
+    staffId: 'st1',
+    serviceIds: ['colour', 'cut'],
+    startsAt: '2027-03-01T08:00:00Z',
+  });
+});
+
+test('slot_taken shows the message, refetches the times and returns to the Time step', async () => {
+  (createBooking as jest.Mock).mockRejectedValue({ message: 'slot_taken' });
+  await walkToConfirm();
+  expect(getAvailableSlots).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByText(en.booking.confirm));
+  expect(await screen.findByText(en.errors.slot_taken)).toBeTruthy();
+  await waitFor(() => expect(getAvailableSlots).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(en.booking.pickTime)).toBeTruthy();
+  expect(screen.queryByText(en.booking.booked)).toBeNull();
+});

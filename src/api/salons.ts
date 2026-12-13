@@ -11,6 +11,7 @@ export type SalonSummary = {
 export type SalonDetail = SalonSummary & {
   description: string | null;
   phone: string | null;
+  bookingHorizonDays: number;
   photos: string[];
   staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[] }[];
   services: { id: string; name: string; price: number; minutes: number }[];
@@ -50,7 +51,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
   const [salon, staff, services] = await Promise.all([
     supabase
       .from('salons')
-      .select('id, name, city, address, description, phone, salon_photos(path, position)')
+      .select('id, name, city, address, description, phone, booking_horizon_days, salon_photos(path, position)')
       .eq('id', id)
       .single(),
     supabase
@@ -78,6 +79,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
     address: salon.data.address,
     description: salon.data.description,
     phone: salon.data.phone,
+    bookingHorizonDays: salon.data.booking_horizon_days,
     coverPhotoUrl: photos[0] ?? null,
     photos,
     staff: (staff.data ?? []).map((m) => ({
