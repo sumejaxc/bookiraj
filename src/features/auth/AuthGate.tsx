@@ -3,6 +3,7 @@ import { useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 
 import { SALONS_QUERY_KEY } from '../../lib/queryClient';
+import { useGroupRouting } from '../mode/useGroupRouting';
 import { resetModeOverride } from '../mode/useMode';
 import { peekAfterSignIn } from './afterSignIn';
 import { useSession } from './useSession';
@@ -28,6 +29,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (unverified && !onVerify) router.replace('/(auth)/verify-email');
     else if (!unverified && session && group === '(auth)') router.replace(peekAfterSignIn() ?? '/');
   }, [loading, session, unverified, group, segments, router]);
+
+  useGroupRouting(group, !loading && !unverified);
 
   return <>{children}</>;
 }

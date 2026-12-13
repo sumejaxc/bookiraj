@@ -60,8 +60,9 @@ export default function Profile() {
             <Pressable
               style={s.button}
               onPress={() => {
-                setMode(mode === 'salon' ? 'client' : 'salon');
-                router.replace('/');
+                const next = mode === 'salon' ? 'client' : 'salon';
+                setMode(next);
+                router.replace(next === 'salon' ? '/(salon)/calendar' : '/(client)');
               }}
             >
               <Text style={s.buttonText}>

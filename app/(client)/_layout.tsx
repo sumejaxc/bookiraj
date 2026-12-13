@@ -1,12 +1,8 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-
-import { useMode } from '../../src/features/mode/useMode';
 
 export default function ClientLayout() {
   const { t } = useTranslation();
-  const { mode } = useMode();
-  if (mode === 'salon') return <Redirect href="/(salon)/calendar" />;
   return (
     <Tabs>
       <Tabs.Screen name="index" options={{ title: t('tabs.salons') }} />

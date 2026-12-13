@@ -9,6 +9,11 @@ import { SALONS_QUERY_KEY } from '../src/lib/queryClient';
 
 jest.mock('../src/features/auth/useSession', () => ({ useSession: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
+// Group routing is covered in mode-routing.test.tsx; here memberships are a settled empty list.
+jest.mock('../src/features/mode/useMode', () => ({
+  ...jest.requireActual('../src/features/mode/useMode'),
+  useMode: () => ({ mode: 'client', canUseSalon: false, settled: true, salonId: null, salons: [] }),
+}));
 const mockReplace = jest.fn();
 let mockSegments: string[] = ['(client)'];
 jest.mock('expo-router', () => ({

@@ -44,7 +44,7 @@ export function useMode() {
   const { session } = useSession();
   const uid = session?.user.id;
 
-  const { data } = useQuery({
+  const { data, isSuccess, isFetching } = useQuery({
     queryKey: [...SALONS_QUERY_KEY, uid],
     enabled: !!uid,
     queryFn: async (): Promise<SalonSummary[]> => {
@@ -70,9 +70,13 @@ export function useMode() {
   const mode: Mode = canUseSalon ? (mo ?? 'salon') : 'client';
   const salonId = canUseSalon ? (salons.find((s) => s.id === sel)?.id ?? salons[0].id) : null;
 
+  // True once we know the memberships (or there is no user): routing may decide.
+  const settled = !uid || (isSuccess && !isFetching);
+
   return {
     mode,
     canUseSalon,
+    settled,
     salonId,
     salons,
     setMode: setModeOverride,
