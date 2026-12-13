@@ -19,7 +19,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   // Whenever the signed-in user changes (sign in, sign out, switch), drop per-user state.
   useEffect(() => {
-    queryClient.removeQueries({ queryKey: SALONS_QUERY_KEY });
+    // Only other users' entries: removing the current user's live query would
+    // strand the screens already observing it (they would never see its data).
+    queryClient.removeQueries({ queryKey: SALONS_QUERY_KEY, predicate: (q) => q.queryKey[1] !== uid });
     resetModeOverride();
   }, [uid, queryClient]);
 

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
+import Profile from '../app/(client)/profile';
 import CreateSalon from '../app/onboarding/create-salon';
 import { createSalon } from '../src/api/salonAdmin';
 import { AuthGate } from '../src/features/auth/AuthGate';
@@ -31,9 +32,14 @@ jest.mock('../src/features/auth/useSession', () => ({
   }),
 }));
 jest.mock('../src/api/salonAdmin', () => ({ createSalon: jest.fn() }));
+jest.mock('../src/api/auth', () => ({ setProfileLocale: jest.fn(), signOut: jest.fn() }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace }),
   useSegments: () => mockSegments,
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text } = require('react-native');
+    return <Text>{children}</Text>;
+  },
 }));
 
 let client: QueryClient;
@@ -121,4 +127,44 @@ test('a salon member opening the app goes to the calendar once; mode switches st
   await settle();
   expect(mockReplace).toHaveBeenCalledTimes(2);
   expect(mockReplace).toHaveBeenLastCalledWith('/(salon)/calendar');
+});
+
+const calendarCalls = () => mockReplace.mock.calls.filter(([h]) => h === '/(salon)/calendar').length;
+
+test('an owner whose memberships settle on the sign-in screen goes to the calendar once in (client)', async () => {
+  mockRows = [salonRow];
+  mockSegments = ['(auth)', 'sign-in'];
+  const view = await render(tree());
+  await settle();
+  expect(calendarCalls()).toBe(0);
+  mockSegments = ['(client)'];
+  await view.rerender(tree());
+  await settle();
+  await view.rerender(tree());
+  await settle();
+  expect(calendarCalls()).toBe(1);
+});
+
+test('the Profile mode switch navigates exactly once in each direction', async () => {
+  mockRows = [salonRow];
+  mockSegments = ['(salon)', 'profile']; // (salon)/profile renders the same Profile screen
+  const view = await render(tree(<Profile />));
+  await settle();
+  expect(mockReplace).not.toHaveBeenCalled();
+
+  await fireEvent.press(await screen.findByText(en.profile.switchToClient));
+  await settle();
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenLastCalledWith('/(client)');
+  await view.rerender(tree(<Profile />));
+  await settle();
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(screen.getByText(en.profile.switchToSalon));
+  await settle();
+  expect(mockReplace).toHaveBeenCalledTimes(2);
+  expect(mockReplace).toHaveBeenLastCalledWith('/(salon)/calendar');
+  await view.rerender(tree(<Profile />));
+  await settle();
+  expect(mockReplace).toHaveBeenCalledTimes(2);
 });

@@ -8,7 +8,8 @@ import { useMode, type Mode } from './useMode';
 // - In (client) when the mode turns to 'salon' (first resolve after sign-in, or
 //   a mode switch): go to the calendar, once per change.
 // Nothing happens while memberships are loading, and a mode change made while
-// on another screen (e.g. onboarding, which navigates itself) is consumed there.
+// on onboarding (which navigates itself) is consumed there; one made on an auth
+// screen stays pending until the user reaches an app group.
 export function useGroupRouting(group: string | undefined, enabled: boolean) {
   const router = useRouter();
   const { mode, canUseSalon, settled } = useMode();
@@ -16,6 +17,9 @@ export function useGroupRouting(group: string | undefined, enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || !settled) return;
+    // On auth screens (or before routing is known) leave the change pending, so
+    // it is applied once the user lands in (client).
+    if (!group || group === '(auth)') return;
     const changed = lastMode.current !== mode;
     lastMode.current = mode;
     if (group === '(salon)' && !canUseSalon) router.replace('/(client)');

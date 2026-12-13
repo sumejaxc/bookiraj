@@ -8,7 +8,7 @@ import { createBooking, getAvailableSlots } from '../../../src/api/booking';
 import { getSalon } from '../../../src/api/salons';
 import { clearAfterSignIn, setAfterSignIn } from '../../../src/features/auth/afterSignIn';
 import { useSession } from '../../../src/features/auth/useSession';
-import { saveDraft, takeDraft } from '../../../src/features/booking/draft';
+import { clearDraft, peekDraft, saveDraft } from '../../../src/features/booking/draft';
 import { SlotGrid } from '../../../src/features/booking/SlotGridView';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
 import { rpcErrorKey } from '../../../src/lib/errors';
@@ -38,7 +38,8 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
   const salonQ = useQuery({ queryKey: ['salon', salonId], queryFn: () => getSalon(salonId), enabled: !!salonId });
 
   const [initial] = useState(() => {
-    const d = resume ? takeDraft(salonId) : null;
+    const d = resume ? peekDraft(salonId) : null;
+    if (!d) clearDraft();
     if (d) return { selected: d.serviceIds, staff: d.staff as string | null, date: d.date as string | null, slot: d.slot as { staffId: string; startsAt: string } | null, step: 'confirm' as Step };
     const ids = serviceIds ? serviceIds.split(',').filter(Boolean) : serviceId ? [serviceId] : [];
     return { selected: ids, staff: staffId ?? null, date: null, slot: null, step: (ids.length && staffId ? 'day' : 'services') as Step };
@@ -112,6 +113,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
     setError(null);
     try {
       const id = await createBooking({ salonId, staffId: slot.staffId, serviceIds: chosenIds, startsAt: slot.startsAt });
+      clearDraft();
       setDoneId(id);
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['slots', salonId] });

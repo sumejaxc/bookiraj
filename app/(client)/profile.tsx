@@ -62,7 +62,9 @@ export default function Profile() {
               onPress={() => {
                 const next = mode === 'salon' ? 'client' : 'salon';
                 setMode(next);
-                router.replace(next === 'salon' ? '/(salon)/calendar' : '/(client)');
+                // To salon: AuthGate's group routing navigates. To client: the gate
+                // leaves a member in (salon), so go to (client) here.
+                if (next === 'client') router.replace('/(client)');
               }}
             >
               <Text style={s.buttonText}>

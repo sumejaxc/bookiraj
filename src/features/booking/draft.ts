@@ -1,4 +1,6 @@
-// A booking waiting at the Confirm step while the client signs in.
+// A booking waiting at the Confirm step while the client signs in. Reading is
+// non-destructive so a remounted booking screen still finds it; it is cleared
+// when a booking succeeds or a fresh flow starts.
 export type BookingDraft = {
   salonId: string;
   serviceIds: string[];
@@ -12,8 +14,8 @@ let draft: BookingDraft | null = null;
 export const saveDraft = (d: BookingDraft) => {
   draft = d;
 };
-export const takeDraft = (salonId: string): BookingDraft | null => {
-  const d = draft && draft.salonId === salonId ? draft : null;
+export const peekDraft = (salonId: string): BookingDraft | null =>
+  draft && draft.salonId === salonId ? draft : null;
+export const clearDraft = () => {
   draft = null;
-  return d;
 };

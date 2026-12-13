@@ -90,3 +90,15 @@ test('switching to a different user clears cached salons and the mode override',
   expect(client.getQueryData([...SALONS_QUERY_KEY, 'u1'])).toBeUndefined();
   expect(peekModeOverride()).toBeNull();
 });
+
+test('verified session on an auth screen goes to a pending return target (booking Confirm)', async () => {
+  const { setAfterSignIn, clearAfterSignIn } = require('../src/features/auth/afterSignIn');
+  const target = { pathname: '/book/[salonId]', params: { salonId: 's1', resume: '1' } };
+  setAfterSignIn(target);
+  mockSegments = ['(auth)', 'sign-in'];
+  mocked.mockReturnValue(sess('u1', '2026-01-01'));
+  await mount();
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenCalledWith(target);
+  clearAfterSignIn();
+});

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Book from '../app/(client)/book/[salonId]';
 import { createBooking, getAvailableSlots } from '../src/api/booking';
 import { getSalon } from '../src/api/salons';
+import { clearDraft, peekDraft, saveDraft } from '../src/features/booking/draft';
 import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
 
@@ -18,14 +19,16 @@ jest.mock('../src/api/booking', () => ({
 jest.mock('../src/features/auth/useSession', () => ({
   useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }),
 }));
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
-  useLocalSearchParams: () => ({ salonId: 'sal1', serviceId: 'colour' }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 beforeAll(() => initI18n('en'));
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { salonId: 'sal1', serviceId: 'colour' };
   (getSalon as jest.Mock).mockResolvedValue({
     id: 'sal1',
     name: 'Salon Demo',
@@ -99,4 +102,30 @@ test('slot_taken shows the message, refetches the times and returns to the Time 
   await waitFor(() => expect(getAvailableSlots).toHaveBeenCalledTimes(2));
   expect(screen.getByText(en.booking.pickTime)).toBeTruthy();
   expect(screen.queryByText(en.booking.booked)).toBeNull();
+});
+
+test('returning from sign-in with a saved draft opens Confirm, even on a second mount', async () => {
+  saveDraft({
+    salonId: 'sal1',
+    serviceIds: ['colour', 'cut'],
+    staff: 'any',
+    date: '2027-03-01',
+    slot: { staffId: 'st1', startsAt: '2027-03-01T08:00:00Z' },
+  });
+  mockParams = { salonId: 'sal1', serviceId: 'colour', resume: '1' };
+  const first = await wrap(<Book />);
+  expect(await screen.findByText(en.booking.confirm)).toBeTruthy();
+  expect(screen.getByText(/100,00 KM/)).toBeTruthy();
+  expect(screen.getByText('Hairdresser: Amra')).toBeTruthy();
+  await first.unmount();
+
+  // A second navigation to the same target mounts a fresh screen: still Confirm.
+  await wrap(<Book />);
+  expect(await screen.findByText(en.booking.confirm)).toBeTruthy();
+
+  (createBooking as jest.Mock).mockResolvedValue('b1');
+  await fireEvent.press(screen.getByText(en.booking.confirm));
+  expect(await screen.findByText(en.booking.booked)).toBeTruthy();
+  expect(peekDraft('sal1')).toBeNull();
+  clearDraft();
 });
