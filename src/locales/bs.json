@@ -161,7 +161,18 @@
     "weekdayShort4": "Čet",
     "weekdayShort5": "Pet",
     "weekdayShort6": "Sub",
-    "weekdayShort7": "Ned"
+    "weekdayShort7": "Ned",
+    "manualTitle": "Nova rezervacija",
+    "clientName": "Ime klijenta",
+    "clientPhone": "Telefon klijenta",
+    "date": "Datum",
+    "time": "Vrijeme (HH:mm)",
+    "save": "Sačuvaj rezervaciju",
+    "nameRequired": "Unesite ime klijenta.",
+    "phoneRequired": "Unesite broj telefona klijenta.",
+    "servicesRequired": "Odaberite barem jednu uslugu.",
+    "staffRequired": "Odaberite frizera.",
+    "timeInvalid": "Unesite vrijeme kao HH:mm, npr. 09:30."
   },
   "bookings": {
     "upcoming": "Predstojeće",
@@ -175,5 +186,23 @@
     "cancelTitle": "Otkazati ovu rezervaciju?",
     "cancelYes": "Da, otkaži",
     "cancelNo": "Ne"
+  },
+  "calendar": {
+    "prevDay": "Prethodni dan",
+    "nextDay": "Sljedeći dan",
+    "today": "Danas",
+    "newBooking": "Nova rezervacija",
+    "noStaff": "Još nema frizera. Dodajte ih u Podešavanju.",
+    "details": "Rezervacija",
+    "client": "Klijent",
+    "phone": "Telefon",
+    "sourceApp": "Rezervisano u aplikaciji",
+    "sourceManual": "Unio salon",
+    "cancel": "Otkaži rezervaciju",
+    "move": "Pomjeri",
+    "moveTitle": "Odaberite novo vrijeme",
+    "moveHint": "Prikazani su svi slobodni termini, i izvan radnog vremena.",
+    "moveTo": "Pomjeri na {{when}} · {{name}}",
+    "backToCalendar": "Nazad na kalendar"
   }
 }

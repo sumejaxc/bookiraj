@@ -161,7 +161,18 @@
     "weekdayShort4": "Thu",
     "weekdayShort5": "Fri",
     "weekdayShort6": "Sat",
-    "weekdayShort7": "Sun"
+    "weekdayShort7": "Sun",
+    "manualTitle": "New booking",
+    "clientName": "Client name",
+    "clientPhone": "Client phone",
+    "date": "Date",
+    "time": "Time (HH:mm)",
+    "save": "Save booking",
+    "nameRequired": "Enter the client's name.",
+    "phoneRequired": "Enter the client's phone number.",
+    "servicesRequired": "Choose at least one service.",
+    "staffRequired": "Choose a hairdresser.",
+    "timeInvalid": "Enter the time as HH:mm, e.g. 09:30."
   },
   "bookings": {
     "upcoming": "Upcoming",
@@ -175,5 +186,23 @@
     "cancelTitle": "Cancel this booking?",
     "cancelYes": "Yes, cancel",
     "cancelNo": "No"
+  },
+  "calendar": {
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "newBooking": "New booking",
+    "noStaff": "No hairdressers yet. Add them in Setup.",
+    "details": "Booking",
+    "client": "Client",
+    "phone": "Phone",
+    "sourceApp": "Booked in the app",
+    "sourceManual": "Entered by the salon",
+    "cancel": "Cancel booking",
+    "move": "Move",
+    "moveTitle": "Choose a new time",
+    "moveHint": "All free times are shown, also outside opening hours.",
+    "moveTo": "Move to {{when}} · {{name}}",
+    "backToCalendar": "Back to calendar"
   }
 }

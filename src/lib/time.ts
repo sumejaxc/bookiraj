@@ -30,3 +30,27 @@ export function dateParts(date: string): { weekday: number; dayMonth: string } {
   const js = new Date(y, m - 1, d);
   return { weekday: ((js.getDay() + 6) % 7) + 1, dayMonth: format(js, 'dd.MM.') };
 }
+
+// The instant (ISO, UTC) of wall-clock `time` ('HH:mm') on `date` ('YYYY-MM-DD') in Sarajevo.
+export function zonedIso(date: string, time: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  return new Date(new TZDate(y, m - 1, d, h, min, TIME_ZONE).getTime()).toISOString();
+}
+
+// `date` ('YYYY-MM-DD') moved by `days` calendar days.
+export function shiftDate(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return format(addDays(new Date(y, m - 1, d), days), 'yyyy-MM-dd');
+}
+
+// The Monday-to-Sunday week containing `date`.
+export const weekOf = (date: string): string[] => nextDates(shiftDate(date, 1 - dateParts(date).weekday), 7);
+
+// 'HH:mm' ↔ minutes since midnight.
+export const toMinutes = (hm: string) => {
+  const [h, m] = hm.split(':').map(Number);
+  return h * 60 + m;
+};
+export const fromMinutes = (n: number) =>
+  `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
