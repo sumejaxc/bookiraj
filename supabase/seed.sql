@@ -69,6 +69,8 @@ begin
 
   insert into public.salons (name, city) values ('Salon Test', 'Sarajevo')
   returning id into v_salon;
+  insert into public.salon_private (salon_id, notification_email)
+    values (v_salon, 'salon@test.ba');
   insert into public.salon_members (salon_id, user_id, role) values
     (v_salon, v_owner, 'owner'), (v_salon, v_amra_user, 'staff');
 

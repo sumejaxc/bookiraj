@@ -19,13 +19,18 @@ create table public.salons (
   city text,
   description text,
   phone text,
-  notification_email text,
   category text not null default 'hair',
   slot_step_minutes int not null default 15,
   min_notice_minutes int not null default 60,
   booking_horizon_days int not null default 30,
   cancel_cutoff_minutes int not null default 120,
   created_at timestamptz not null default now()
+);
+
+-- Members-only salon details (not readable by the public).
+create table public.salon_private (
+  salon_id uuid primary key references public.salons on delete cascade,
+  notification_email text
 );
 
 create table public.salon_members (
@@ -122,6 +127,7 @@ begin
   returning id into v_salon;
   insert into public.salon_members (salon_id, user_id, role)
   values (v_salon, v_uid, 'owner');
+  insert into public.salon_private (salon_id) values (v_salon);
   return v_salon;
 end;
 $$;
@@ -154,6 +160,7 @@ create trigger on_auth_user_created
 
 alter table public.profiles enable row level security;
 alter table public.salons enable row level security;
+alter table public.salon_private enable row level security;
 alter table public.salon_members enable row level security;
 alter table public.staff enable row level security;
 alter table public.services enable row level security;
@@ -164,8 +171,8 @@ alter table public.time_off enable row level security;
 grant select on public.salons, public.staff, public.services,
   public.staff_services, public.working_hours to anon;
 grant select, insert, update, delete on public.profiles, public.salons,
-  public.salon_members, public.staff, public.services, public.staff_services,
-  public.working_hours, public.time_off to authenticated;
+  public.salon_private, public.salon_members, public.staff, public.services,
+  public.staff_services, public.working_hours, public.time_off to authenticated;
 
 -- profiles: own row only
 create policy profiles_select on public.profiles for select to authenticated
@@ -180,6 +187,14 @@ create policy salons_update on public.salons for update to authenticated
   using (public.is_salon_owner(id)) with check (public.is_salon_owner(id));
 create policy salons_delete on public.salons for delete to authenticated
   using (public.is_salon_owner(id));
+
+-- salon_private: members read; owners write
+create policy salon_private_select on public.salon_private for select to authenticated
+  using (public.is_salon_member(salon_id));
+create policy salon_private_insert on public.salon_private for insert to authenticated
+  with check (public.is_salon_owner(salon_id));
+create policy salon_private_update on public.salon_private for update to authenticated
+  using (public.is_salon_owner(salon_id)) with check (public.is_salon_owner(salon_id));
 
 -- salon_members: own rows, plus all rows of salons you belong to
 create policy salon_members_select on public.salon_members for select to authenticated
