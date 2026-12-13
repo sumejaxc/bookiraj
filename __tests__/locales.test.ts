@@ -18,6 +18,7 @@ test('every RPC error key is translated', () => {
     'not_allowed',
     'cancel_too_late',
     'owner_has_salon',
+    'invalid_phone',
     'unknown',
   ]) {
     expect(keys(bs)).toContain(`errors.${k}`);

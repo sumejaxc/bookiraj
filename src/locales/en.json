@@ -11,6 +11,47 @@
     "not_allowed": "You are not allowed to do this.",
     "cancel_too_late": "This booking can no longer be cancelled because it is too late.",
     "owner_has_salon": "You already have a salon.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "invalid_phone": "That phone number isn't valid."
+  },
+  "auth": {
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "password": "Password",
+    "signUp": "Sign up",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "nameRequired": "Please enter your full name.",
+    "emailRequired": "Please enter your email.",
+    "passwordRequired": "Please enter a password.",
+    "phoneRequired": "Please enter your phone number.",
+    "haveAccount": "Already have an account? Sign in",
+    "noAccount": "No account yet? Sign up",
+    "signInFailed": "Wrong email or password.",
+    "verifyTitle": "Verify your email",
+    "verifyBody": "We sent you a link. Open it to confirm your email, then continue.",
+    "verifyContinue": "I have verified",
+    "verifyResend": "Send the email again",
+    "verifyStillPending": "Your email is not verified yet.",
+    "resent": "Email sent."
+  },
+  "profile": {
+    "title": "Profile",
+    "language": "Language",
+    "bs": "Bosanski",
+    "en": "English",
+    "switchToSalon": "Switch to salon",
+    "switchToClient": "Switch to client",
+    "registerSalon": "Register your salon",
+    "salon": "Salon",
+    "signInPrompt": "Sign in to book and see your bookings."
+  },
+  "tabs": {
+    "salons": "Salons",
+    "bookings": "My bookings",
+    "profile": "Profile",
+    "calendar": "Calendar",
+    "setup": "Setup"
   }
 }

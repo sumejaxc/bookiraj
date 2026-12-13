@@ -11,6 +11,47 @@
     "not_allowed": "Nemate dozvolu za ovu radnju.",
     "cancel_too_late": "Termin se više ne može otkazati jer je prekasno.",
     "owner_has_salon": "Već imate salon.",
-    "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo."
+    "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo.",
+    "invalid_phone": "Broj telefona nije ispravan."
+  },
+  "auth": {
+    "fullName": "Ime i prezime",
+    "email": "E-mail",
+    "phone": "Telefon",
+    "password": "Lozinka",
+    "signUp": "Registracija",
+    "signIn": "Prijava",
+    "signOut": "Odjava",
+    "nameRequired": "Unesite ime i prezime.",
+    "emailRequired": "Unesite e-mail.",
+    "passwordRequired": "Unesite lozinku.",
+    "phoneRequired": "Unesite broj telefona.",
+    "haveAccount": "Već imate račun? Prijavite se",
+    "noAccount": "Nemate račun? Registrujte se",
+    "signInFailed": "Pogrešan e-mail ili lozinka.",
+    "verifyTitle": "Potvrdite e-mail",
+    "verifyBody": "Poslali smo vam link. Otvorite ga da potvrdite e-mail, pa nastavite.",
+    "verifyContinue": "Potvrdio/la sam",
+    "verifyResend": "Pošalji e-mail ponovo",
+    "verifyStillPending": "E-mail još nije potvrđen.",
+    "resent": "E-mail poslan."
+  },
+  "profile": {
+    "title": "Profil",
+    "language": "Jezik",
+    "bs": "Bosanski",
+    "en": "English",
+    "switchToSalon": "Prebaci na salon",
+    "switchToClient": "Prebaci na klijenta",
+    "registerSalon": "Registrujte svoj salon",
+    "salon": "Salon",
+    "signInPrompt": "Prijavite se da biste rezervisali i vidjeli svoje rezervacije."
+  },
+  "tabs": {
+    "salons": "Saloni",
+    "bookings": "Moje rezervacije",
+    "profile": "Profil",
+    "calendar": "Kalendar",
+    "setup": "Podešavanje"
   }
 }

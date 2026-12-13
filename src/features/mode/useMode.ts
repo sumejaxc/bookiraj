@@ -1,0 +1,73 @@
+import { useQuery } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+
+import { supabase } from '../../lib/supabase';
+
+export type Mode = 'client' | 'salon';
+export type SalonSummary = { id: string; name: string };
+
+let override: Mode | null = null;
+let selectedSalonId: string | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function resetModeOverride() {
+  override = null;
+  selectedSalonId = null;
+  emit();
+}
+
+export function setSelectedSalon(id: string) {
+  selectedSalonId = id;
+  emit();
+}
+
+export const SALONS_QUERY_KEY = ['my-salons'] as const;
+
+export function useMode() {
+  const mo = useSyncExternalStore(subscribe, () => override);
+  const sel = useSyncExternalStore(subscribe, () => selectedSalonId);
+
+  const { data } = useQuery({
+    queryKey: SALONS_QUERY_KEY,
+    queryFn: async (): Promise<SalonSummary[]> => {
+      const { data: s } = await supabase.auth.getSession();
+      const uid = s.session?.user.id;
+      if (!uid) return [];
+      const { data: rows, error } = await supabase
+        .from('salon_members')
+        .select('salon_id, salons(id, name)')
+        .eq('user_id', uid);
+      if (error) throw error;
+      const seen = new Set<string>();
+      const out: SalonSummary[] = [];
+      for (const r of rows ?? []) {
+        const salon = Array.isArray(r.salons) ? r.salons[0] : r.salons;
+        if (!salon || seen.has(salon.id)) continue;
+        seen.add(salon.id);
+        out.push({ id: salon.id, name: salon.name });
+      }
+      return out;
+    },
+  });
+
+  const salons = data ?? [];
+  const canUseSalon = salons.length > 0;
+  const mode: Mode = canUseSalon ? (mo ?? 'salon') : 'client';
+  const salonId = canUseSalon ? (salons.find((s) => s.id === sel)?.id ?? salons[0].id) : null;
+
+  return {
+    mode,
+    canUseSalon,
+    salonId,
+    salons,
+    setMode(m: Mode) {
+      override = m;
+      emit();
+    },
+  };
+}
