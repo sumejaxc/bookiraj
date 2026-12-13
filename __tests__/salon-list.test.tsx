@@ -28,7 +28,7 @@ beforeEach(() => {
 
 const wrap = (ui: React.ReactElement) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
       {ui}
     </QueryClientProvider>,
   );

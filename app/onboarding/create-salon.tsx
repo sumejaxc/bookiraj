@@ -1,7 +1,8 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Field } from '../../src/components/Field';
 
 import { createSalon } from '../../src/api/salonAdmin';
 import { formStyles as s } from '../../src/features/auth/styles';
@@ -40,12 +41,11 @@ export default function CreateSalon() {
   return (
     <View style={s.screen}>
       <Text style={[s.text, { fontWeight: '700' }]}>{t('setup.createTitle')}</Text>
-      <TextInput style={s.input} placeholder={t('setup.name')} value={name} onChangeText={setName} />
-      <TextInput style={s.input} placeholder={t('setup.city')} value={city} onChangeText={setCity} />
-      <TextInput style={s.input} placeholder={t('setup.address')} value={address} onChangeText={setAddress} />
-      <TextInput
-        style={s.input}
-        placeholder={t('setup.phone')}
+      <Field label={t('setup.name')} value={name} onChangeText={setName} />
+      <Field label={t('setup.city')} value={city} onChangeText={setCity} />
+      <Field label={t('setup.address')} value={address} onChangeText={setAddress} />
+      <Field
+        label={t('setup.phone')}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"

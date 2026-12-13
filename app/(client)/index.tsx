@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../../src/lib/theme';
 
 import { listCities, listSalons } from '../../src/api/salons';
 
@@ -49,12 +50,12 @@ export default function Salons() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, padding: 16, gap: 12 },
+  screen: { flex: 1, padding: 16, gap: 12, backgroundColor: colors.background },
   chips: { flexGrow: 0 },
-  chip: { borderWidth: 1, borderColor: '#bbb', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: '#208AEF', borderColor: '#208AEF' },
+  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipOnText: { color: '#fff' },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, overflow: 'hidden', padding: 12, gap: 4 },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: 'hidden', padding: 12, gap: 4 },
   cover: { height: 140, marginHorizontal: -12, marginTop: -12, backgroundColor: '#eee' },
-  name: { fontSize: 18, fontWeight: '600' },
+  name: { fontSize: 18, fontWeight: '600', color: colors.text },
 });

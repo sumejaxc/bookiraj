@@ -8,6 +8,7 @@ import { formStyles as s } from '../../../src/features/auth/styles';
 import { useMode } from '../../../src/features/mode/useMode';
 import { ServiceForm } from '../../../src/features/setup/ServiceForm';
 import { useSalonStaff } from '../../../src/features/setup/useSalonRole';
+import { formatKm } from '../../../src/lib/format';
 import { supabase } from '../../../src/lib/supabase';
 
 export default function Services() {
@@ -85,7 +86,7 @@ export default function Services() {
             })
           }
         >
-          <Text style={s.text}>{sv.name} - {Number(sv.price)} KM</Text>
+          <Text style={s.text}>{sv.name} - {formatKm(Number(sv.price))}</Text>
         </Pressable>
       ))}
       <Pressable style={s.button} onPress={() => setEditing('new')}>

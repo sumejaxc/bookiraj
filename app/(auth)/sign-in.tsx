@@ -1,7 +1,8 @@
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Field } from '../../src/components/Field';
 
 import { signIn } from '../../src/api/auth';
 import { formStyles as s } from '../../src/features/auth/styles';
@@ -36,17 +37,15 @@ export default function SignIn() {
 
   return (
     <View style={s.screen}>
-      <TextInput
-        style={s.input}
-        placeholder={t('auth.email')}
+      <Field
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
       />
-      <TextInput
-        style={s.input}
-        placeholder={t('auth.password')}
+      <Field
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry

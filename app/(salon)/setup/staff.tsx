@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Field } from '../../../src/components/Field';
 
 import { saveStaff } from '../../../src/api/salonAdmin';
 import { formStyles as s } from '../../../src/features/auth/styles';
@@ -85,10 +86,9 @@ export default function Staff() {
           <Text style={[s.text, st.id === editingId && { fontWeight: '700' }]}>{st.display_name}</Text>
         </Pressable>
       ))}
-      <TextInput style={s.input} placeholder={t('setup.staffName')} value={name} onChangeText={setName} />
-      <TextInput
-        style={s.input}
-        placeholder={t('setup.inviteEmail')}
+      <Field label={t('setup.staffName')} value={name} onChangeText={setName} />
+      <Field
+        label={t('setup.inviteEmail')}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"

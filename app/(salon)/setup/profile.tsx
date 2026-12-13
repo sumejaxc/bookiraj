@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
+import { Field } from '../../../src/components/Field';
 
 import { updateSalon } from '../../../src/api/salonAdmin';
 import { formStyles as s } from '../../../src/features/auth/styles';
@@ -68,13 +69,13 @@ export default function SalonProfile() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      <TextInput style={s.input} placeholder={t('setup.name')} value={f.name} onChangeText={set('name')} />
-      <TextInput style={s.input} placeholder={t('setup.address')} value={f.address} onChangeText={set('address')} />
-      <TextInput style={s.input} placeholder={t('setup.city')} value={f.city} onChangeText={set('city')} />
-      <TextInput style={s.input} placeholder={t('setup.description')} value={f.description} onChangeText={set('description')} multiline />
-      <TextInput style={s.input} placeholder={t('setup.phone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
-      <TextInput style={s.input} placeholder={t('setup.notificationEmail')} value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
-      <TextInput style={s.input} placeholder={t('setup.cancelCutoffHours')} value={f.cutoff} onChangeText={set('cutoff')} keyboardType="decimal-pad" />
+      <Field label={t('setup.name')} value={f.name} onChangeText={set('name')} />
+      <Field label={t('setup.address')} value={f.address} onChangeText={set('address')} />
+      <Field label={t('setup.city')} value={f.city} onChangeText={set('city')} />
+      <Field label={t('setup.description')} value={f.description} onChangeText={set('description')} multiline />
+      <Field label={t('setup.phone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+      <Field label={t('setup.notificationEmail')} value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
+      <Field label={t('setup.cancelCutoffHours')} value={f.cutoff} onChangeText={set('cutoff')} keyboardType="decimal-pad" />
       {msg ? <Text style={msg.error ? s.error : s.text}>{msg.text}</Text> : null}
       <Pressable style={s.button} onPress={save}>
         <Text style={s.buttonText}>{t('setup.save')}</Text>

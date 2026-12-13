@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Field } from '../../../src/components/Field';
 
 import { addTimeOff, removeTimeOff } from '../../../src/api/salonAdmin';
 import { formStyles as s } from '../../../src/features/auth/styles';
@@ -56,9 +57,9 @@ function TimeOff({ staffId }: { staffId: string }) {
           </Text>
         </Pressable>
       ))}
-      <TextInput style={s.input} placeholder={t('setup.timeOffFrom')} value={from} onChangeText={setFrom} />
-      <TextInput style={s.input} placeholder={t('setup.timeOffTo')} value={to} onChangeText={setTo} />
-      <TextInput style={s.input} placeholder={t('setup.timeOffNote')} value={note} onChangeText={setNote} />
+      <Field label={t('setup.timeOffFrom')} value={from} onChangeText={setFrom} />
+      <Field label={t('setup.timeOffTo')} value={to} onChangeText={setTo} />
+      <Field label={t('setup.timeOffNote')} value={note} onChangeText={setNote} />
       {error ? <Text style={s.error}>{error}</Text> : null}
       <Pressable style={s.button} onPress={add}>
         <Text style={s.buttonText}>{t('setup.addTimeOff')}</Text>

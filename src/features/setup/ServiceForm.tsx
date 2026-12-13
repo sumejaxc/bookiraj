@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
+import { colors } from '../../lib/theme';
+import { Field } from '../../components/Field';
 
 import type { ServiceInput } from '../../api/salonAdmin';
 import { formStyles as s } from '../auth/styles';
@@ -37,17 +39,15 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
 
   return (
     <View style={{ gap: 12 }}>
-      <TextInput style={s.input} placeholder={t('setup.serviceName')} value={name} onChangeText={setName} />
-      <TextInput
-        style={s.input}
-        placeholder={t('setup.price')}
+      <Field label={t('setup.serviceName')} value={name} onChangeText={setName} />
+      <Field
+        label={t('setup.price')}
         value={price}
         onChangeText={setPrice}
         keyboardType="decimal-pad"
       />
-      <TextInput
-        style={s.input}
-        placeholder={t('setup.workMinutes')}
+      <Field
+        label={t('setup.workMinutes')}
         value={work}
         onChangeText={setWork}
         keyboardType="number-pad"
@@ -58,30 +58,27 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
       </View>
       {hasWait ? (
         <>
-          <TextInput
-            style={s.input}
-            placeholder={t('setup.waitMinutes')}
+          <Field
+            label={t('setup.waitMinutes')}
             value={wait}
             onChangeText={setWait}
             keyboardType="number-pad"
           />
-          <TextInput
-            style={s.input}
-            placeholder={t('setup.finishMinutes')}
+          <Field
+            label={t('setup.finishMinutes')}
             value={finish}
             onChangeText={setFinish}
             keyboardType="number-pad"
           />
         </>
       ) : null}
-      <TextInput
-        style={s.input}
-        placeholder={t('setup.cleanupMinutes')}
+      <Field
+        label={t('setup.cleanupMinutes')}
         value={cleanup}
         onChangeText={setCleanup}
         keyboardType="number-pad"
       />
-      <Text style={{ color: '#666' }}>{t('setup.cleanupHint')}</Text>
+      <Text style={{ color: colors.textMuted }}>{t('setup.cleanupHint')}</Text>
       <Text style={s.text}>{t('setup.total', { count: total })}</Text>
 
       <Text style={s.text}>{t('setup.whoDoes')}</Text>

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../../../src/lib/theme';
 
 import { getSalon } from '../../../src/api/salons';
 import { formatKm } from '../../../src/lib/format';
@@ -60,13 +61,13 @@ export default function SalonPage() {
 }
 
 const s = StyleSheet.create({
-  screen: { padding: 16, gap: 8 },
-  title: { fontSize: 24, fontWeight: '700' },
-  heading: { fontSize: 18, fontWeight: '600', marginTop: 12 },
+  screen: { padding: 16, gap: 8, backgroundColor: colors.background },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text },
+  heading: { fontSize: 18, fontWeight: '600', marginTop: 12, color: colors.text },
   photo: { width: 220, height: 150, borderRadius: 8, backgroundColor: '#eee' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
-  bold: { fontWeight: '600' },
+  bold: { fontWeight: '600', color: colors.text },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#eee' },
-  button: { backgroundColor: '#208AEF', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
+  button: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
   buttonText: { color: '#fff', fontWeight: '600' },
 });

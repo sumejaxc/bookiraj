@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { colors } from '../../../src/lib/theme';
+import { Field } from '../../../src/components/Field';
 
 import { saveWorkingHours } from '../../../src/api/salonAdmin';
 import { formStyles as s } from '../../../src/features/auth/styles';
@@ -44,13 +46,13 @@ function HoursEditor({ staffId }: { staffId: string }) {
         <View key={wd} style={{ gap: 6 }}>
           <Text style={[s.text, { fontWeight: '700' }]}>{t(`setup.weekday${wd}`)}</Text>
           {loaded && rows.every((r) => r.weekday !== wd) ? (
-            <Text style={{ color: '#666' }}>{t('setup.closed')}</Text>
+            <Text style={{ color: colors.textMuted }}>{t('setup.closed')}</Text>
           ) : null}
           {rows.map((r, i) =>
             r.weekday !== wd ? null : (
               <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                <TextInput style={[s.input, { flex: 1 }]} placeholder={t('setup.from')} value={r.start} onChangeText={(v) => edit(i, { start: v })} />
-                <TextInput style={[s.input, { flex: 1 }]} placeholder={t('setup.to')} value={r.end} onChangeText={(v) => edit(i, { end: v })} />
+                <Field containerStyle={{ flex: 1 }} label={t('setup.from')} value={r.start} onChangeText={(v) => edit(i, { start: v })} />
+                <Field containerStyle={{ flex: 1 }} label={t('setup.to')} value={r.end} onChangeText={(v) => edit(i, { end: v })} />
                 <Pressable onPress={() => change((cur) => cur.filter((_, idx) => idx !== i))}>
                   <Text style={s.link}>{t('setup.removeRow')}</Text>
                 </Pressable>
