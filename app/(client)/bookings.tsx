@@ -57,7 +57,7 @@ export default function Bookings() {
   function bookAgain(b: MyBooking) {
     router.push({
       pathname: '/book/[salonId]',
-      params: { salonId: b.salonId, serviceIds: b.serviceIds.join(','), staffId: b.staffId },
+      params: { salonId: b.salonId, serviceIds: b.serviceIds.join(','), staffId: b.staffId, at: String(Date.now()) },
     });
   }
 

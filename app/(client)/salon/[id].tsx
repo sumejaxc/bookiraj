@@ -41,7 +41,7 @@ export default function SalonPage() {
           <Pressable
             style={s.button}
             onPress={() =>
-              router.push({ pathname: '/book/[salonId]', params: { salonId: salon.id, serviceId: sv.id } })
+              router.push({ pathname: '/book/[salonId]', params: { salonId: salon.id, serviceId: sv.id, at: String(Date.now()) } })
             }
           >
             <Text style={s.buttonText}>{t('salons.book')}</Text>

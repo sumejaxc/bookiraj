@@ -80,7 +80,7 @@ test('the salon page lists services with price/duration and Book opens the flow'
   await waitFor(() =>
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/book/[salonId]',
-      params: { salonId: 'sal1', serviceId: 'sv1' },
+      params: { salonId: 'sal1', serviceId: 'sv1', at: expect.any(String) },
     }),
   );
 });

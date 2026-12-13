@@ -16,7 +16,8 @@ import { formatKm } from '../../../src/lib/format';
 import { colors } from '../../../src/lib/theme';
 import { dateParts, localDateLabel, localTime, nextDates, todayLocal } from '../../../src/lib/time';
 
-type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; resume?: string };
+// `at` is a per-open nonce so each Book press starts fresh even on a still-mounted tab.
+type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; at?: string; resume?: string };
 type Step = 'services' | 'staff' | 'day' | 'time' | 'confirm';
 const ANY = 'any';
 // Errors after which the chosen time is no longer good: pick again from fresh times.
@@ -25,11 +26,11 @@ const REPICK = new Set(['slot_taken', 'too_soon', 'too_far', 'outside_hours', 's
 export default function Book() {
   const params = useLocalSearchParams<Params>();
   // A new salon/service/hairdresser starts a fresh flow; `resume` alone does not.
-  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId].join('|');
+  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId, params.at].join('|');
   return <BookFlow key={key} {...params} />;
 }
 
-function BookFlow({ salonId, serviceId, serviceIds, staffId, resume }: Params) {
+function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Params) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -102,7 +103,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, resume }: Params) {
       saveDraft({ salonId, serviceIds: chosenIds, staff, date, slot });
       setAfterSignIn({
         pathname: '/book/[salonId]',
-        params: { salonId, ...(serviceId ? { serviceId } : {}), ...(serviceIds ? { serviceIds } : {}), ...(staffId ? { staffId } : {}), resume: '1' },
+        params: { salonId, ...(serviceId ? { serviceId } : {}), ...(serviceIds ? { serviceIds } : {}), ...(staffId ? { staffId } : {}), ...(at ? { at } : {}), resume: '1' },
       });
       router.push('/(auth)/sign-in');
       return;

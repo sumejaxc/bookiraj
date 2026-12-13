@@ -85,6 +85,6 @@ test('upcoming shows Cancel or call-the-salon; past offers Book again with the s
   await fireEvent.press(screen.getByText(en.bookings.bookAgain));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/book/[salonId]',
-    params: { salonId: 's1', serviceIds: 'colour,cut', staffId: 'st1' },
+    params: { salonId: 's1', serviceIds: 'colour,cut', staffId: 'st1', at: expect.any(String) },
   });
 });
