@@ -108,3 +108,11 @@ begin
     'blowdry', v_blowdry, 'fringe', v_fringe);
 end;
 $$;
+
+-- The Monday 7–13 days from current_date (always inside the 30-day horizon).
+create or replace function tests.next_monday() returns date
+language sql
+stable
+as $$
+  select current_date + 7 + ((8 - extract(isodow from current_date)::int) % 7);
+$$;
