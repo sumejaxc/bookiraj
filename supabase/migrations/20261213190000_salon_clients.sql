@@ -38,7 +38,7 @@ create table public.salon_clients (
   salon_id uuid not null references public.salons on delete cascade,
   user_id uuid references auth.users on delete set null,
   full_name text not null,
-  phone text not null,
+  phone text not null check (phone = public.normalize_phone(phone)),
   created_at timestamptz not null default now(),
   unique (salon_id, user_id)
 );
@@ -46,7 +46,9 @@ create index salon_clients_salon_phone_idx on public.salon_clients (salon_id, ph
 
 alter table public.salon_clients enable row level security;
 revoke all on public.salon_clients from anon;
-revoke delete on public.salon_clients from authenticated;
+revoke delete, update on public.salon_clients from authenticated;
+-- user_id and salon_id are only set through private.resolve_salon_client
+grant update (full_name, phone) on public.salon_clients to authenticated;
 
 create policy salon_clients_select on public.salon_clients for select to authenticated
   using ((select public.is_salon_member(salon_id)));

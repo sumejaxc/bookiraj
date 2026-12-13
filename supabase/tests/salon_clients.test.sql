@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(38);
 
 select tests.create_user('ana@test.ba', 'Ana', '+387 61 111 222') as ana \gset
 select tests.create_user('other@test.ba', 'Other Owner') as other \gset
@@ -59,8 +59,22 @@ select throws_ok(
 with u as (update public.salon_clients set full_name = 'Renamed' where id = :'manual_id'::uuid returning 1)
 select is((select count(*)::int from u), 1, 'owner can update');
 
+select throws_ok(
+  format($$update public.salon_clients set user_id = null where id = %L$$, :'manual_id'),
+  '42501', null, 'member cannot update user_id');
+select throws_ok(
+  format($$update public.salon_clients set salon_id = %L where id = %L$$, :'osalon', :'manual_id'),
+  '42501', null, 'member cannot update salon_id');
+select throws_ok($$delete from public.salon_clients$$, '42501', null, 'member cannot delete');
+select throws_ok(
+  format($$insert into public.salon_clients (salon_id, full_name, phone) values (%L, 'Raw', '061 123 456')$$, :'salon'),
+  '23514', null, 'raw phone is rejected');
+select lives_ok(
+  format($$insert into public.salon_clients (salon_id, full_name, phone) values (%L, 'Norm', '+38761123456')$$, :'salon'),
+  'normalized phone is accepted');
+
 select tests.as_user(:'amra_user'::uuid);
-select is((select count(*)::int from public.salon_clients), 3, 'staff member can select');
+select is((select count(*)::int from public.salon_clients), 4, 'staff member can select');
 select lives_ok(
   format($$insert into public.salon_clients (salon_id, full_name, phone) values (%L, 'Y', '+38761555668')$$, :'salon'),
   'staff member can insert');
@@ -81,6 +95,13 @@ select is((select count(*)::int from u), 0, 'another salon owner cannot update')
 
 select tests.as_anon();
 select throws_ok($$select count(*) from public.salon_clients$$, '42501', null, 'anon has no access');
+
+-- ------------------------------------------------- private schema access
+select tests.as_postgres();
+select is(has_function_privilege('authenticated', 'private.resolve_salon_client(uuid,uuid,text,text)', 'execute'), false, 'authenticated cannot execute resolve_salon_client');
+select is(has_function_privilege('anon', 'private.resolve_salon_client(uuid,uuid,text,text)', 'execute'), false, 'anon cannot execute resolve_salon_client');
+select is(has_schema_privilege('authenticated', 'private', 'usage'), false, 'authenticated has no usage on private');
+select is(has_schema_privilege('anon', 'private', 'usage'), false, 'anon has no usage on private');
 
 select * from finish();
 rollback;
