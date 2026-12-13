@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "bookiraj"
+  },
+  "errors": {
+    "slot_taken": "Ovaj termin je upravo zauzet. Izaberite drugi.",
+    "outside_hours": "Termin je izvan radnog vremena salona.",
+    "too_soon": "Ovaj termin je prekasno za rezervaciju. Izaberite kasniji.",
+    "too_far": "Ovaj termin je predaleko u budućnosti. Izaberite raniji.",
+    "staff_cannot_do_service": "Odabrani frizer ne radi ovu uslugu.",
+    "not_allowed": "Nemate dozvolu za ovu radnju.",
+    "cancel_too_late": "Termin se više ne može otkazati jer je prekasno.",
+    "owner_has_salon": "Već imate salon.",
+    "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo."
+  }
+}

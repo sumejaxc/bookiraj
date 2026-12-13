@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "bookiraj"
+  },
+  "errors": {
+    "slot_taken": "This time was just taken. Please pick another.",
+    "outside_hours": "This time is outside the salon's opening hours.",
+    "too_soon": "It is too late to book this time. Please pick a later one.",
+    "too_far": "This time is too far ahead. Please pick an earlier one.",
+    "staff_cannot_do_service": "The selected hairdresser does not do this service.",
+    "not_allowed": "You are not allowed to do this.",
+    "cancel_too_late": "This booking can no longer be cancelled because it is too late.",
+    "owner_has_salon": "You already have a salon.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
