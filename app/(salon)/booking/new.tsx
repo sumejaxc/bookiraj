@@ -2,15 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createManualBooking } from '../../../src/api/calendar';
 import { getSalon } from '../../../src/api/salons';
 import { Field } from '../../../src/components/Field';
+import { Panel } from '../../../src/components/Panel';
+import { ScreenHeader } from '../../../src/components/ScreenHeader';
+import { Button, Photo } from '../../../src/components/ui';
 import { useMode } from '../../../src/features/mode/useMode';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { formatKm } from '../../../src/lib/format';
-import { colors } from '../../../src/lib/theme';
+import { colors, radius, space, themed, type } from '../../../src/lib/theme';
 import { fromMinutes, localDateLabel, todayLocal, zonedIso } from '../../../src/lib/time';
 
 // date 'YYYY-MM-DD' and time 'HH:mm' are Sarajevo wall clock; `at` is a per-open
@@ -34,6 +38,7 @@ function parseTime(v: string): string | null {
 function NewBookingForm({ date: dateParam, time: timeParam, staffId: staffParam }: Params) {
   const { t } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { salonId } = useMode();
   const salonQ = useQuery({ queryKey: ['salon', salonId], queryFn: () => getSalon(salonId!), enabled: !!salonId });
@@ -47,9 +52,12 @@ function NewBookingForm({ date: dateParam, time: timeParam, staffId: staffParam 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const toCalendar = () => router.navigate('/(salon)/calendar');
+  const header = <ScreenHeader title={t('booking.manualTitle')} background={colors.page} onBack={toCalendar} />;
+
   const salon = salonQ.data;
-  if (salonQ.isError) return <View style={s.screen}><Text style={s.error}>{t('setup.loadFailed')}</Text></View>;
-  if (!salon || !salonId) return <View style={s.screen} />;
+  if (salonQ.isError) return <View style={s.screen}>{header}<Text style={s.failed}>{t('setup.loadFailed')}</Text></View>;
+  if (!salon || !salonId) return <View style={s.screen}>{header}</View>;
 
   const chosen = salon.services.filter((sv) => selected.includes(sv.id));
   const eligible = salon.staff.filter((m) => chosen.every((sv) => m.serviceIds.includes(sv.id)));
@@ -98,63 +106,76 @@ function NewBookingForm({ date: dateParam, time: timeParam, staffId: staffParam 
   }
 
   return (
-    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Text style={s.title}>{t('booking.manualTitle')}</Text>
-      <Text style={s.text}>{`${t('booking.date')}: ${localDateLabel(zonedIso(date, '12:00'))}`}</Text>
-      <Field label={t('booking.clientName')} value={name} onChangeText={setName} autoCapitalize="words" />
-      <Field label={t('booking.clientPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {header}
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <Text style={type.title}>{localDateLabel(zonedIso(date, '12:00'))}</Text>
 
-      <Text style={s.heading}>{t('booking.services')}</Text>
-      {salon.services.map((sv) => {
-        const on = selected.includes(sv.id);
-        return (
-          <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.option, on && s.on]} onPress={() => toggle(sv.id)}>
-            <Text style={[s.bold, on && s.onText]}>{sv.name}</Text>
-            <Text style={on ? s.onText : s.text}>{`${formatKm(sv.price)} · ${t('salons.minutes', { count: sv.minutes })}`}</Text>
-          </Pressable>
-        );
-      })}
+        <Panel>
+          <Field label={t('booking.clientName')} value={name} onChangeText={setName} autoCapitalize="words" />
+          <Field label={t('booking.clientPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        </Panel>
 
-      <Text style={s.heading}>{t('booking.staff')}</Text>
-      {eligible.length === 0 ? <Text style={s.text}>{t('booking.noStaff')}</Text> : null}
-      <View style={s.wrap}>
-        {eligible.map((m) => {
-          const on = m.id === staffId;
-          return (
-            <Pressable key={m.id} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.chip, on && s.on]} onPress={() => { setError(null); setStaffId(m.id); }}>
-              <Text style={[s.bold, on && s.onText]}>{m.name}</Text>
-            </Pressable>
-          );
-        })}
+        <Panel title={t('booking.services')}>
+          {salon.services.map((sv) => {
+            const on = selected.includes(sv.id);
+            return (
+              <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.option, on && s.on]} onPress={() => toggle(sv.id)}>
+                <View style={{ flex: 1 }}>
+                  <Text style={type.strong}>{sv.name}</Text>
+                  <Text style={type.muted}>{`${formatKm(sv.price)} · ${t('salons.minutes', { count: sv.minutes })}`}</Text>
+                </View>
+                <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.tick}>✓</Text> : null}</View>
+              </Pressable>
+            );
+          })}
+        </Panel>
+
+        <Panel title={t('booking.staff')}>
+          {eligible.length === 0 ? <Text style={type.body}>{t('booking.noStaff')}</Text> : null}
+          <View style={s.wrap}>
+            {eligible.map((m) => {
+              const on = m.id === staffId;
+              return (
+                <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={m.name} accessibilityState={{ selected: on }} style={s.person} onPress={() => { setError(null); setStaffId(m.id); }}>
+                  <View style={[s.ring, on && s.ringOn]}>
+                    <Photo uri={m.photoUrl} name={m.name} style={s.face} />
+                  </View>
+                  <Text style={[type.muted, on && s.picked]}>{m.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Panel>
+
+        <Panel>
+          <Field label={t('booking.time')} value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" />
+        </Panel>
+      </ScrollView>
+
+      <View style={[s.bar, { paddingBottom: insets.bottom + space.md }]}>
+        {error ? <Text style={s.error}>{error}</Text> : null}
+        <Button label={t('booking.save')} disabled={busy} onPress={save} />
       </View>
-
-      <Field label={t('booking.time')} value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" />
-
-      {error ? <Text style={s.error}>{error}</Text> : null}
-      <Pressable style={[s.button, busy && s.disabled]} disabled={busy} onPress={save}>
-        <Text style={s.buttonText}>{t('booking.save')}</Text>
-      </Pressable>
-      <Pressable onPress={() => router.navigate('/(salon)/calendar')}>
-        <Text style={s.link}>{t('calendar.backToCalendar')}</Text>
-      </Pressable>
-    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
-  screen: { padding: 16, gap: 10, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  heading: { fontSize: 18, fontWeight: '600', color: colors.text, marginTop: 4 },
-  text: { color: colors.text },
-  bold: { color: colors.text, fontWeight: '600' },
-  error: { color: colors.danger, fontWeight: '600' },
-  link: { color: colors.primary, fontWeight: '600', paddingVertical: 8 },
-  option: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, gap: 2 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onText: { color: '#fff' },
-  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '600' },
-  disabled: { opacity: 0.5 },
-});
+const s = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.page },
+  content: { padding: space.lg, gap: space.md },
+  failed: { ...type.body, padding: space.lg },
+  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: space.md },
+  on: { borderColor: colors.primary, backgroundColor: colors.surface },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  tick: { color: colors.onAccent, fontWeight: '900' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+  person: { alignItems: 'center', gap: space.xs },
+  ring: { borderRadius: 34, borderWidth: 3, borderColor: 'transparent', padding: 2 },
+  ringOn: { borderColor: colors.accent },
+  face: { width: 56, height: 56, borderRadius: 28 },
+  picked: { color: colors.text, fontWeight: '700' },
+  bar: { padding: space.lg, gap: space.sm, backgroundColor: colors.background },
+  error: { ...type.strong, color: colors.danger, textAlign: 'center' },
+}));

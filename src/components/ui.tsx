@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius, space, type } from '../lib/theme';
+import { colors, fonts, radius, space, type, themed } from '../lib/theme';
 
 type ButtonProps = {
   label: string;
@@ -51,7 +51,7 @@ export function Photo({ uri, name, style }: { uri: string | null; name: string; 
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   button: { borderRadius: radius.pill, minHeight: 48, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
   solid: { backgroundColor: colors.primary },
   soft: { backgroundColor: colors.surface },
@@ -65,5 +65,5 @@ const s = StyleSheet.create({
   chipText: { ...type.strong, fontSize: 14 },
   chipTextOn: { color: colors.onPrimary },
   photo: { backgroundColor: colors.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 28, fontFamily: fonts.display, color: colors.onPrimary },
-});
+  initial: { fontSize: 28, fontFamily: fonts.display, color: colors.onBrand },
+}));

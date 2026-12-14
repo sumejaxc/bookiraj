@@ -5,19 +5,19 @@ import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT } from '../lib/tabSpace';
-import { colors, radius, space } from '../lib/theme';
+import { colors, radius, space, themed } from '../lib/theme';
 
-type Props = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
+type Props = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0] & { shown?: string[] };
 
 const SHOWN = ['index', 'bookings', 'profile'];
 const PAD = 5;
 
 // A floating bar with a bubble under the current tab. Tap a tab, or hold and drag the bubble.
-export function BubbleTabBar({ state, descriptors, emitter, navigateToTab }: Props) {
+export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown = SHOWN }: Props) {
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
-  const routes = state.routes.filter((r) => SHOWN.includes(r.name));
-  // The salon page and booking flow belong to the first tab.
+  const routes = state.routes.filter((r) => shown.includes(r.name));
+  // Screens without a tab of their own belong to the first one.
   const active = Math.max(0, routes.findIndex((r) => r.key === state.routes[state.index].key));
   const slot = width ? (width - PAD * 2) / routes.length : 0;
   const x = useRef(new Animated.Value(0)).current;
@@ -67,6 +67,10 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab }: Pro
     });
   });
 
+  // A screen with its own bottom button hides the bar.
+  const style = descriptors[state.routes[state.index].key].options.tabBarStyle as { display?: string } | undefined;
+  if (style?.display === 'none') return null;
+
   const glass = isLiquidGlassAvailable();
   const Bar = glass ? GlassView : View;
 
@@ -99,11 +103,11 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab }: Pro
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: space.lg, right: space.lg },
   bar: { flexDirection: 'row', height: TAB_BAR_HEIGHT, padding: PAD, borderRadius: radius.pill },
   solid: { backgroundColor: colors.background, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, boxShadow: '0 8px 24px rgba(33, 26, 41, 0.18)' },
-  bubble: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill, backgroundColor: 'rgba(78, 42, 110, 0.13)' },
+  bubble: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill, backgroundColor: colors.tint },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11, fontWeight: '700' },
-});
+}));

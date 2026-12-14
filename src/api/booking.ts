@@ -16,6 +16,8 @@ export type MyBooking = {
   status: 'confirmed' | 'cancelled';
   canCancel: boolean;
   reviewed?: boolean;
+  endsAt?: string;
+  note?: string | null;
 };
 
 export async function getAvailableSlots(a: {
@@ -35,6 +37,24 @@ export async function getAvailableSlots(a: {
   return (data ?? []).map((r) => ({ staffId: r.staff_id, startsAt: r.starts_at }));
 }
 
+export async function getFreeDays(a: {
+  salonId: string;
+  serviceIds: string[];
+  from: string;
+  days: number;
+  staffId?: string;
+}): Promise<{ day: string; free: number }[]> {
+  const { data, error } = await supabase.rpc('get_free_days', {
+    p_salon_id: a.salonId,
+    p_service_ids: a.serviceIds,
+    p_from: a.from,
+    p_days: a.days,
+    p_staff_id: a.staffId,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function createBooking(a: {
   salonId: string;
   staffId: string;
@@ -51,6 +71,21 @@ export async function createBooking(a: {
   return data;
 }
 
+export async function createPackageBooking(a: { packageId: string; staffId: string; startsAt: string }): Promise<string> {
+  const { data, error } = await supabase.rpc('create_package_booking', {
+    p_package_id: a.packageId,
+    p_staff_id: a.staffId,
+    p_starts_at: a.startsAt,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function setBookingNote(bookingId: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('set_booking_note', { p_booking_id: bookingId, p_note: note });
+  if (error) throw error;
+}
+
 export async function cancelBooking(id: string): Promise<void> {
   const { error } = await supabase.rpc('cancel_booking', { p_booking_id: id });
   if (error) throw error;
@@ -62,6 +97,8 @@ type Row = {
   staff_id: string;
   reviews?: { id: string } | { id: string }[] | null;
   starts_at: string;
+  ends_at?: string;
+  note?: string | null;
   status: string;
   salons: { name: string; phone: string | null; cancel_cutoff_minutes: number } | null;
   staff: { display_name: string } | null;
@@ -88,6 +125,8 @@ export function toMyBooking(r: Row, now: number = Date.now()): MyBooking {
     startsAt: r.starts_at,
     status,
     reviewed: !!one(r.reviews ?? null),
+    endsAt: r.ends_at,
+    note: r.note,
     canCancel: status === 'confirmed' && now <= Date.parse(r.starts_at) - cutoffMs,
   };
 }
@@ -101,7 +140,7 @@ export async function myBookings(): Promise<MyBooking[]> {
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      'id, salon_id, staff_id, starts_at, status, salons(name, phone, cancel_cutoff_minutes), staff(display_name), booking_services(position, service_id, services(name)), reviews(id)',
+      'id, salon_id, staff_id, starts_at, ends_at, note, status, salons(name, phone, cancel_cutoff_minutes), staff(display_name), booking_services(position, service_id, services(name)), reviews(id)',
     )
     .eq('client_user_id', uid)
     .order('starts_at', { ascending: true });
@@ -110,7 +149,19 @@ export async function myBookings(): Promise<MyBooking[]> {
   return ((data ?? []) as unknown as Row[]).map((r) => toMyBooking(r, now));
 }
 
-export async function createReview(bookingId: string, rating: number, comment: string): Promise<void> {
-  const { error } = await supabase.rpc('create_review', { p_booking_id: bookingId, p_rating: rating, p_comment: comment });
+export async function createReview(
+  bookingId: string,
+  rating: number,
+  comment: string,
+  staffRating: number,
+  staffComment: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('create_review', {
+    p_booking_id: bookingId,
+    p_rating: rating,
+    p_comment: comment,
+    p_staff_rating: staffRating,
+    p_staff_comment: staffComment,
+  });
   if (error) throw error;
 }

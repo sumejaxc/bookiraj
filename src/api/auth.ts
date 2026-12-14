@@ -110,10 +110,15 @@ export async function getProfile(userId: string): Promise<{ full_name: string; p
   return data;
 }
 
-export async function getProfilePhone(userId: string): Promise<string> {
-  const { data, error } = await supabase.from('profiles').select('phone').eq('id', userId).single();
+export async function getOnboarding(userId: string): Promise<{ phone: string; interests: string[] | null }> {
+  const { data, error } = await supabase.from('profiles').select('phone, interests').eq('id', userId).single();
   if (error) throw error;
-  return data.phone;
+  return data;
+}
+
+export async function saveInterests(userId: string, interests: string[]): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ interests }).eq('id', userId);
+  if (error) throw error;
 }
 
 export async function completeProfile(userId: string, phone: string, locale: 'bs' | 'en'): Promise<void> {

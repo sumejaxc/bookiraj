@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import Book from '../app/(client)/book/[salonId]';
-import { createBooking, getAvailableSlots } from '../src/api/booking';
+import { createBooking, getAvailableSlots, setBookingNote } from '../src/api/booking';
 import { getSalon } from '../src/api/salons';
 import { clearDraft, peekDraft, saveDraft } from '../src/features/booking/draft';
 import { initI18n } from '../src/lib/i18n';
@@ -10,18 +11,26 @@ import en from '../src/locales/en.json';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
+const mockDismissAll = jest.fn();
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../src/api/salons', () => ({ getSalon: jest.fn() }));
 jest.mock('../src/api/booking', () => ({
   getAvailableSlots: jest.fn(),
   createBooking: jest.fn(),
+  setBookingNote: jest.fn(async () => {}),
+  // Every day is free; the calendar shows the first month.
+  getFreeDays: jest.fn(async ({ from, days }: { from: string; days: number }) =>
+    require('../src/lib/time').nextDates(from, days).map((day: string) => ({ day, free: 8 })),
+  ),
 }));
 jest.mock('../src/features/auth/useSession', () => ({
   useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }),
 }));
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: () => true, canDismiss: () => true, dismissAll: mockDismissAll }),
+  useFocusEffect: () => {},
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -60,7 +69,7 @@ const wrap = (ui: React.ReactElement) =>
     </QueryClientProvider>,
   );
 
-async function walkToConfirm() {
+async function walkToConfirm(note = '') {
   await wrap(<Book />);
   expect(await screen.findByText('Colouring')).toBeTruthy();
   await fireEvent.press(screen.getByText('Haircut'));
@@ -73,6 +82,9 @@ async function walkToConfirm() {
   await fireEvent.press(screen.getByText(en.booking.anyone));
   await fireEvent.press(screen.getAllByTestId(/^day-/)[0]);
   await fireEvent.press(await screen.findByLabelText('09:00 Amra'));
+  // The note has its own screen, just before confirming.
+  if (note) await fireEvent.changeText(screen.getByLabelText(en.booking.noteTitle), note);
+  await fireEvent.press(screen.getByText(note ? en.booking.next : en.booking.skipNote));
   expect(await screen.findByText(en.booking.confirm)).toBeTruthy();
 }
 
@@ -116,7 +128,7 @@ test('returning from sign-in with a saved draft opens Confirm, even on a second 
   const first = await wrap(<Book />);
   expect(await screen.findByText(en.booking.confirm)).toBeTruthy();
   expect(screen.getByText(/100,00 KM/)).toBeTruthy();
-  expect(screen.getByText('Hairdresser: Amra')).toBeTruthy();
+  expect(screen.getByText('Amra')).toBeTruthy();
   await first.unmount();
 
   // A second navigation to the same target mounts a fresh screen: still Confirm.
@@ -128,4 +140,39 @@ test('returning from sign-in with a saved draft opens Confirm, even on a second 
   expect(await screen.findByText(en.booking.booked)).toBeTruthy();
   expect(peekDraft('sal1')).toBeNull();
   clearDraft();
+});
+
+test('back goes one step at a time, and leaves only from the first step', async () => {
+  await walkToConfirm();
+  const back = () => fireEvent.press(screen.getByLabelText(en.booking.back));
+  await back();
+  expect(screen.getByText(en.booking.noteHeading)).toBeTruthy();
+  await back();
+  expect(screen.getByText(en.booking.pickTime)).toBeTruthy();
+  await back();
+  expect(screen.getByText(en.booking.pickStaff)).toBeTruthy();
+  await back();
+  expect(screen.getByText(en.booking.services)).toBeTruthy();
+  expect(mockBack).not.toHaveBeenCalled();
+  await back();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+test('a note for the salon is saved with the booking', async () => {
+  (createBooking as jest.Mock).mockResolvedValue('b1');
+  await walkToConfirm('short at the sides');
+  expect(screen.getByText('short at the sides')).toBeTruthy();
+  await fireEvent.press(screen.getByText(en.booking.confirm));
+  expect(await screen.findByText(en.booking.booked)).toBeTruthy();
+  expect(setBookingNote).toHaveBeenCalledWith('b1', 'short at the sides');
+});
+
+test('the close button asks first, and leaves only on yes', async () => {
+  const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await walkToConfirm();
+  await fireEvent.press(screen.getByLabelText(en.booking.close));
+  expect(ask).toHaveBeenCalledWith(en.booking.exitTitle, en.booking.exitBody, expect.any(Array));
+  expect(mockDismissAll).not.toHaveBeenCalled();
+  ask.mock.calls[0][2]!.find((b) => b.text === en.booking.exitLeave)!.onPress!();
+  expect(mockDismissAll).toHaveBeenCalledTimes(1);
 });

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Switch, Text, View } from 'react-native';
-import { colors } from '../../lib/theme';
+import { Switch, Text, View } from 'react-native';
+import { colors, space, type } from '../../lib/theme';
+import { Button, Chip } from '../../components/ui';
 import { Field } from '../../components/Field';
 
 import type { ServiceInput } from '../../api/salonAdmin';
@@ -81,17 +82,16 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
       <Text style={{ color: colors.textMuted }}>{t('setup.cleanupHint')}</Text>
       <Text style={s.text}>{t('setup.total', { count: total })}</Text>
 
-      <Text style={s.text}>{t('setup.whoDoes')}</Text>
-      {staff.map((st) => (
-        <Pressable key={st.id} onPress={() => toggle(st.id)} style={{ flexDirection: 'row', gap: 8 }}>
-          <Text style={s.text}>{staffIds.includes(st.id) ? '[x]' : '[ ]'}</Text>
-          <Text style={[s.text, staffIds.includes(st.id) && { fontWeight: '700' }]}>{st.displayName}</Text>
-        </Pressable>
-      ))}
+      <Text style={type.strong}>{t('setup.whoDoes')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {staff.map((st) => (
+          <Chip key={st.id} label={st.displayName} on={staffIds.includes(st.id)} onPress={() => toggle(st.id)} />
+        ))}
+      </View>
 
       {error ? <Text style={s.error}>{error}</Text> : null}
-      <Pressable
-        style={s.button}
+      <Button
+        label={t('setup.save')}
         onPress={() =>
           onSubmit({
             ...(initial?.id ? { id: initial.id } : {}),
@@ -105,9 +105,7 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
             staffIds,
           })
         }
-      >
-        <Text style={s.buttonText}>{t('setup.save')}</Text>
-      </Pressable>
+      />
     </View>
   );
 }

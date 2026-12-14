@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 type Props = TextInputProps & { label: string; containerStyle?: StyleProp<ViewStyle> };
 
@@ -20,7 +20,7 @@ export function Field({ label, containerStyle, style, ...rest }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: 4 },
   label: { color: colors.text, fontSize: 14, fontWeight: '600' },
   input: {
@@ -32,4 +32,4 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.background,
   },
-});
+}));

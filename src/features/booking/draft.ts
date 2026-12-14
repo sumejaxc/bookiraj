@@ -7,6 +7,7 @@ export type BookingDraft = {
   staff: string; // staff id or 'any'
   date: string;
   slot: { staffId: string; startsAt: string };
+  note?: string;
 };
 
 let draft: BookingDraft | null = null;

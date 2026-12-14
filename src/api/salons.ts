@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 
 export type SalonSummary = {
+  hours?: { weekday: number; from: string; to: string }[];
   id: string;
   name: string;
   city: string | null;
@@ -9,16 +10,37 @@ export type SalonSummary = {
   latitude?: number | null;
   longitude?: number | null;
   rating?: number | null;
+  categories?: string[];
+  fromPrice?: number | null;
   reviewCount?: number;
 };
 
+export type Package = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  serviceIds: string[];
+};
+
 export type SalonDetail = SalonSummary & {
+  packages?: Package[];
   description: string | null;
   phone: string | null;
   bookingHorizonDays: number;
-  reviews?: { id: string; author: string; staffName: string | null; rating: number; comment: string | null; createdAt: string }[];
+  reviews?: {
+    id: string;
+    author: string;
+    staffName: string | null;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    staffId?: string | null;
+    staffRating?: number | null;
+    staffComment?: string | null;
+  }[];
   photos: string[];
-  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[] }[];
+  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[]; rating?: number | null }[];
   services: { id: string; name: string; price: number; minutes: number }[];
 };
 
@@ -33,6 +55,17 @@ const summarise = (rows: { rating: number }[]) => ({
   reviewCount: rows.length,
 });
 
+const cheapest = (rows: { price: number; active: boolean }[]) => {
+  const prices = rows.filter((r) => r.active).map((r) => Number(r.price));
+  return prices.length ? Math.min(...prices) : null;
+};
+
+export async function freeSalons(date: string, from: string, to: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('salons_with_free_time', { p_date: date, p_from: from, p_to: to });
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function listCities(): Promise<string[]> {
   const { data, error } = await supabase.from('salons').select('city').not('city', 'is', null);
   if (error) throw error;
@@ -46,7 +79,7 @@ export async function listCities(): Promise<string[]> {
 }
 
 export async function listSalons(city?: string): Promise<SalonSummary[]> {
-  let q = supabase.from('salons').select('id, name, city, address, latitude, longitude, salon_photos(path, position), reviews(rating)');
+  let q = supabase.from('salons').select('id, name, city, address, latitude, longitude, categories, salon_photos(path, position), reviews(rating), services(price, active), staff(active, working_hours(weekday, start_time, end_time))');
   if (city) q = q.ilike('city', `${city}%`);
   const { data, error } = await q.order('name');
   if (error) throw error;
@@ -59,11 +92,19 @@ export async function listSalons(city?: string): Promise<SalonSummary[]> {
       address: s.address,
       latitude: s.latitude,
       longitude: s.longitude,
+      categories: s.categories,
+      // When anyone there is working: what "open now" is judged by.
+      hours: ((s.staff ?? []) as { active: boolean; working_hours: { weekday: number; start_time: string; end_time: string }[] }[])
+        .filter((m) => m.active)
+        .flatMap((m) => m.working_hours.map((h) => ({ weekday: h.weekday, from: h.start_time.slice(0, 5), to: h.end_time.slice(0, 5) }))),
+      fromPrice: cheapest((s.services ?? []) as { price: number; active: boolean }[]),
       ...summarise((s.reviews ?? []) as { rating: number }[]),
       coverPhotoUrl: first ? publicUrl(first) : null,
     };
   });
 }
+
+const average = (n: number[]) => (n.length ? n.reduce((a, b) => a + b, 0) / n.length : null);
 
 export async function getSalon(id: string): Promise<SalonDetail> {
   const [salon, staff, services, reviews] = await Promise.all([
@@ -86,7 +127,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       .order('name'),
     supabase
       .from('reviews')
-      .select('id, author_name, staff_name, rating, comment, created_at')
+      .select('id, author_name, staff_name, staff_id, staff_rating, staff_comment, rating, comment, created_at')
       .eq('salon_id', id)
       .order('created_at', { ascending: false }),
   ]);
@@ -96,7 +137,21 @@ export async function getSalon(id: string): Promise<SalonDetail> {
   if (reviews.error) throw reviews.error;
   const photos = sortedPaths(salon.data.salon_photos as PhotoRow[] | null).map(publicUrl);
   const activeServiceIds = new Set((services.data ?? []).map((s) => s.id));
+  const packs = await supabase
+    .from('packages')
+    .select('id, name, description, price, package_services(service_id, position)')
+    .eq('salon_id', id)
+    .eq('active', true)
+    .order('price');
+  if (packs.error) throw packs.error;
   return {
+    packages: (packs.data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: Number(p.price),
+      serviceIds: [...p.package_services].sort((x, y) => x.position - y.position).map((x) => x.service_id),
+    })),
     id: salon.data.id,
     name: salon.data.name,
     city: salon.data.city,
@@ -109,11 +164,15 @@ export async function getSalon(id: string): Promise<SalonDetail> {
     ...summarise(reviews.data ?? []),
     reviews: (reviews.data ?? []).map((r) => ({
       id: r.id, author: r.author_name, staffName: r.staff_name, rating: r.rating, comment: r.comment, createdAt: r.created_at,
+      staffId: r.staff_id,
+      staffRating: r.staff_rating,
+      staffComment: r.staff_comment,
     })),
     staff: (staff.data ?? []).map((m) => ({
       id: m.id,
       name: m.display_name,
       photoUrl: m.photo_path ? publicUrl(m.photo_path) : null,
+      rating: average((reviews.data ?? []).flatMap((r) => (r.staff_id === m.id && r.staff_rating ? [r.staff_rating] : []))),
       serviceIds: ((m.staff_services ?? []) as { service_id: string }[])
         .map((r) => r.service_id)
         .filter((sid) => activeServiceIds.has(sid)),
@@ -125,4 +184,14 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       minutes: s.work_minutes + s.wait_minutes + s.finish_minutes,
     })),
   };
+}
+
+export async function listStaffPhotos(staffId: string): Promise<{ id: string; url: string }[]> {
+  const { data, error } = await supabase
+    .from('staff_photos')
+    .select('id, path')
+    .eq('staff_id', staffId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((p) => ({ id: p.id, url: publicUrl(p.path) }));
 }

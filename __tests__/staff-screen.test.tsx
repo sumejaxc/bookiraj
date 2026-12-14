@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { Alert } from 'react-native';
+
 import Staff from '../app/(salon)/setup/staff';
-import { saveStaff } from '../src/api/salonAdmin';
+import { removeStaff, saveStaff } from '../src/api/salonAdmin';
 import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
 
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-image-picker', () => ({}));
-jest.mock('../src/api/salonAdmin', () => ({ saveStaff: jest.fn().mockResolvedValue('new') }));
+jest.mock('../src/api/salonAdmin', () => ({ saveStaff: jest.fn().mockResolvedValue('new'), removeStaff: jest.fn() }));
 jest.mock('../src/features/mode/useMode', () => ({ useMode: () => ({ salonId: 's1' }) }));
 jest.mock('../src/features/setup/useSalonRole', () => ({
   useSalonStaff: () => ({ data: [{ id: 'st1', display_name: 'Amra', photo_path: null }] }),
@@ -57,4 +59,16 @@ test('editing an existing hairdresser starts from their current services', async
       expect.objectContaining({ id: 'st1', displayName: 'Amra', serviceIds: ['sv2', 'sv1'] }),
     ),
   );
+});
+
+test('a worker is removed only after confirming, and a refusal says why', async () => {
+  const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  (removeStaff as jest.Mock).mockRejectedValue({ message: 'staff_has_bookings' });
+  await wrap();
+  await fireEvent.press(screen.getByText('Amra'));
+  await fireEvent.press(screen.getByText(en.setup.removeStaff));
+  expect(removeStaff).not.toHaveBeenCalled();
+  ask.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  expect(await screen.findByText(en.errors.staff_has_bookings)).toBeTruthy();
+  expect(removeStaff).toHaveBeenCalledWith('st1');
 });

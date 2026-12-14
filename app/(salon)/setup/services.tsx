@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { saveService, type ServiceInput } from '../../../src/api/salonAdmin';
-import { formStyles as s } from '../../../src/features/auth/styles';
+import { Page, Panel } from '../../../src/components/Panel';
+import { Button } from '../../../src/components/ui';
+import { colors, fonts, radius, space, themed, type } from '../../../src/lib/theme';
 import { useMode } from '../../../src/features/mode/useMode';
 import { ServiceForm } from '../../../src/features/setup/ServiceForm';
 import { useSalonStaff } from '../../../src/features/setup/useSalonRole';
@@ -50,28 +52,30 @@ export default function Services() {
 
   if (editing) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 24 }}>
-        <ServiceForm
-          key={editing === 'new' ? 'new' : (editing.id ?? 'new')}
-          salonId={salonId}
-          staff={staffList}
-          initial={editing === 'new' ? undefined : editing}
-          onSubmit={submit}
-          error={error}
-        />
-        <Pressable onPress={() => { setEditing(null); setError(null); }}>
-          <Text style={s.link}>{t('setup.back')}</Text>
-        </Pressable>
-      </ScrollView>
+      <Page>
+        <Panel>
+          <ServiceForm
+            key={editing === 'new' ? 'new' : (editing.id ?? 'new')}
+            salonId={salonId}
+            staff={staffList}
+            initial={editing === 'new' ? undefined : editing}
+            onSubmit={submit}
+            error={error}
+          />
+        </Panel>
+        <Button label={t('setup.back')} variant="soft" onPress={() => { setEditing(null); setError(null); }} />
+      </Page>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      {(services ?? []).length === 0 ? <Text style={s.text}>{t('setup.noServices')}</Text> : null}
+    <Page>
+      {(services ?? []).length === 0 ? <Text style={s.empty}>{t('setup.noServices')}</Text> : null}
       {(services ?? []).map((sv) => (
         <Pressable
           key={sv.id}
+          accessibilityRole="button"
+          style={s.card}
           onPress={() =>
             setEditing({
               id: sv.id,
@@ -86,12 +90,20 @@ export default function Services() {
             })
           }
         >
-          <Text style={s.text}>{sv.name} - {formatKm(Number(sv.price))}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={type.heading}>{sv.name}</Text>
+            <Text style={type.muted}>{t('salons.minutes', { count: sv.work_minutes + sv.wait_minutes + sv.finish_minutes })}</Text>
+          </View>
+          <Text style={s.price}>{formatKm(Number(sv.price))}</Text>
         </Pressable>
       ))}
-      <Pressable style={s.button} onPress={() => setEditing('new')}>
-        <Text style={s.buttonText}>{t('setup.addService')}</Text>
-      </Pressable>
-    </ScrollView>
+      <Button label={t('setup.addService')} onPress={() => setEditing('new')} />
+    </Page>
   );
 }
+
+const s = themed(() => StyleSheet.create({
+  empty: { ...type.body, textAlign: 'center', paddingVertical: space.lg },
+  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg },
+  price: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
+}));

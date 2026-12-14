@@ -23,6 +23,7 @@ export type SalonPatch = {
   phone?: string | null;
   notificationEmail?: string | null;
   cancelCutoffHours?: number;
+  categories?: string[];
   latitude?: number | null;
   longitude?: number | null;
 };
@@ -74,6 +75,30 @@ export async function updateSalon(id: string, patch: SalonPatch): Promise<void> 
     if (error) throw error;
   }
   await queryClient.invalidateQueries({ queryKey: SALONS_QUERY_KEY });
+}
+
+export async function savePackage(a: {
+  id?: string;
+  salonId: string;
+  name: string;
+  description: string;
+  price: number;
+  serviceIds: string[];
+}): Promise<void> {
+  const { error } = await supabase.rpc('save_package', {
+    p_salon_id: a.salonId,
+    p_name: a.name,
+    p_description: a.description,
+    p_price: a.price,
+    p_service_ids: a.serviceIds,
+    p_id: a.id,
+  });
+  if (error) throw error;
+}
+
+export async function removePackage(id: string): Promise<void> {
+  const { error } = await supabase.from('packages').update({ active: false }).eq('id', id);
+  if (error) throw error;
 }
 
 export function validateService(input: ServiceInput): void {
@@ -192,6 +217,12 @@ export async function saveWorkingHours(staffId: string, rows: WorkingHoursRow[])
   if (error) throw error;
 }
 
+// The worker stops appearing; past appointments and reviews keep their name.
+export async function removeStaff(staffId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_staff', { p_staff_id: staffId });
+  if (error) throw error;
+}
+
 export async function addTimeOff(staffId: string, from: Date, to: Date, note?: string): Promise<void> {
   if (!(from.getTime() < to.getTime())) throw new Error(t('setup.timeOffInvalid'));
   const { error } = await supabase.from('time_off').insert({
@@ -228,6 +259,25 @@ export async function removePhoto(photoId: string): Promise<void> {
   const { data, error } = await supabase.from('salon_photos').select('path').eq('id', photoId).single();
   if (error) throw error;
   const { error: delError } = await supabase.from('salon_photos').delete().eq('id', photoId);
+  if (delError) throw delError;
+  await supabase.storage.from('salon-photos').remove([data.path]);
+}
+
+// Photos of one hairdresser's work, shown on their page.
+export async function addStaffPhoto(salonId: string, staffId: string, uri: string): Promise<void> {
+  const path = `${salonId}/work/${newId()}.jpg`;
+  await uploadJpeg(path, uri);
+  const { error } = await supabase.from('staff_photos').insert({ staff_id: staffId, path });
+  if (error) {
+    await supabase.storage.from('salon-photos').remove([path]);
+    throw error;
+  }
+}
+
+export async function removeStaffPhoto(photoId: string): Promise<void> {
+  const { data, error } = await supabase.from('staff_photos').select('path').eq('id', photoId).single();
+  if (error) throw error;
+  const { error: delError } = await supabase.from('staff_photos').delete().eq('id', photoId);
   if (delError) throw delError;
   await supabase.storage.from('salon-photos').remove([data.path]);
 }

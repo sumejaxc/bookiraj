@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 export function Stars({ value, size = 16, onChange }: { value: number; size?: number; onChange?: (v: number) => void }) {
   return (
@@ -17,4 +17,4 @@ export function Stars({ value, size = 16, onChange }: { value: number; size?: nu
   );
 }
 
-const s = StyleSheet.create({ row: { flexDirection: 'row', gap: 2 } });
+const s = themed(() => StyleSheet.create({ row: { flexDirection: 'row', gap: 2 } }));

@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { SALONS_QUERY_KEY } from '../../lib/queryClient';
 import { useGroupRouting } from '../mode/useGroupRouting';
 import { resetModeOverride } from '../mode/useMode';
 import { peekAfterSignIn } from './afterSignIn';
-import { useProfilePhone } from './useProfilePhone';
+import { useOnboarding } from './useProfilePhone';
 import { useSession } from './useSession';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -18,8 +18,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const uid = session?.user.id ?? null;
   const unverified = !!session && !session.user.email_confirmed_at;
 
-  const phone = useProfilePhone(unverified ? null : uid);
-  const completing = group === 'complete-profile';
+  const welcomed = useRef(false);
+
+  const phone = useOnboarding(unverified ? null : uid);
+  const completing = group === 'complete-profile' || group === 'interests';
 
   // Whenever the signed-in user changes (sign in, sign out, switch), drop per-user state.
   useEffect(() => {
@@ -29,16 +31,26 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     resetModeOverride();
   }, [uid, queryClient]);
 
+  // Once per app start, the welcome screen plays before the home screen.
+  // Only instead of the home screen, so a shared salon link still opens.
+  const atHome = segments.length === 0 || (group === '(client)' && segments.slice(1).every((x) => x === '(tabs)' || x === 'index'));
+  useEffect(() => {
+    if (loading || welcomed.current) return;
+    welcomed.current = true;
+    if (!unverified && atHome) router.replace('/welcome');
+  }, [loading, unverified, atHome, router]);
+
   useEffect(() => {
     if (loading) return;
     const onVerify = group === '(auth)' && segments[1] === 'verify-email';
     if (unverified && !onVerify) router.replace('/(auth)/verify-email');
     else if (phone.missing && !completing) router.replace('/complete-profile');
+    else if (phone.needsInterests && !phone.missing && !completing) router.replace('/interests');
     // Wait for the phone check, so the pending return target isn't used up too early.
     else if (!unverified && session && group === '(auth)' && !phone.pending) {
       router.replace(peekAfterSignIn() ?? '/');
     }
-  }, [loading, session, unverified, group, segments, router, phone.missing, phone.pending, completing]);
+  }, [loading, session, unverified, group, segments, router, phone.missing, phone.needsInterests, phone.pending, completing]);
 
   useGroupRouting(group, !loading && !unverified && !phone.missing && !completing);
 

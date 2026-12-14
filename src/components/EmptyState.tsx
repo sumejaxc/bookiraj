@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, space, type } from '../lib/theme';
+import { colors, space, type, themed } from '../lib/theme';
 import { LogoMark } from './Logo';
 
 // An empty screen says what will appear here and offers the way to get it.
@@ -15,9 +15,9 @@ export function EmptyState({ title, body, children }: { title: string; body: str
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl, backgroundColor: colors.background },
   title: { ...type.title, textAlign: 'center' },
   body: { ...type.body, color: colors.textMuted, textAlign: 'center', maxWidth: 300 },
   actions: { alignSelf: 'stretch', gap: space.sm, marginTop: space.md },
-});
+}));

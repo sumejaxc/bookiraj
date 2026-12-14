@@ -14,8 +14,8 @@ jest.mock('../src/features/mode/useMode', () => ({
   ...jest.requireActual('../src/features/mode/useMode'),
   useMode: () => ({ mode: 'client', canUseSalon: false, settled: true, salonId: null, salons: [] }),
 }));
-let mockPhone = { pending: false, missing: false };
-jest.mock('../src/features/auth/useProfilePhone', () => ({ useProfilePhone: () => mockPhone }));
+let mockPhone = { pending: false, missing: false, needsInterests: false };
+jest.mock('../src/features/auth/useProfilePhone', () => ({ useOnboarding: () => mockPhone }));
 const mockReplace = jest.fn();
 let mockSegments: string[] = ['(client)'];
 jest.mock('expo-router', () => ({
@@ -40,7 +40,7 @@ const mount = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockSegments = ['(client)'];
-  mockPhone = { pending: false, missing: false };
+  mockPhone = { pending: false, missing: false, needsInterests: false };
   client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
   resetModeOverride();
 });
@@ -59,7 +59,14 @@ test('verified session on an auth screen is sent home', async () => {
   expect(mockReplace).toHaveBeenCalledWith('/');
 });
 
-test('signed-out visitor is not redirected', async () => {
+test('a signed-out visitor starts on the welcome screen', async () => {
+  mocked.mockReturnValue({ session: null, loading: false });
+  await mount();
+  expect(mockReplace).toHaveBeenCalledWith('/welcome');
+});
+
+test('a shared salon link still opens for a signed-out visitor', async () => {
+  mockSegments = ['(client)', 'salon', '[id]'];
   mocked.mockReturnValue({ session: null, loading: false });
   await mount();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -107,10 +114,17 @@ test('verified session on an auth screen goes to a pending return target (bookin
 });
 
 test('a signed-in user without a phone number is asked for it', async () => {
-  mockPhone = { pending: false, missing: true };
+  mockPhone = { pending: false, missing: true, needsInterests: true };
   mockSegments = ['(auth)', 'sign-in'];
   mocked.mockReturnValue(sess('u1', '2026-01-01'));
   await mount();
   expect(mockReplace).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith('/complete-profile');
+});
+
+test('a new account is asked for interests once it has a phone', async () => {
+  mockPhone = { pending: false, missing: false, needsInterests: true };
+  mocked.mockReturnValue(sess('u1', '2026-01-01'));
+  await mount();
+  expect(mockReplace).toHaveBeenCalledWith('/interests');
 });

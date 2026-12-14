@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import Bookings from '../app/(client)/bookings';
+import Bookings from '../app/(client)/(tabs)/bookings';
 import { myBookings, toMyBooking } from '../src/api/booking';
 import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
@@ -82,6 +82,9 @@ test('upcoming shows Cancel or call-the-salon; past offers Book again with the s
   expect(screen.getByText(en.bookings.past)).toBeTruthy();
   expect(screen.getAllByText(en.bookings.cancel)).toHaveLength(1);
   expect(screen.getByText('To cancel, call the salon: 061 123 456')).toBeTruthy();
+  // Past visits are one tap away.
+  expect(screen.queryByText(en.bookings.bookAgain)).toBeNull();
+  await fireEvent.press(screen.getByText(en.bookings.past));
   await fireEvent.press(screen.getByText(en.bookings.bookAgain));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/book/[salonId]',

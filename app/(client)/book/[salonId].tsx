@@ -1,26 +1,32 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { createBooking, getAvailableSlots } from '../../../src/api/booking';
+import { createBooking, createPackageBooking, getAvailableSlots, getFreeDays, setBookingNote } from '../../../src/api/booking';
 import { getSalon } from '../../../src/api/salons';
 import { clearAfterSignIn, setAfterSignIn } from '../../../src/features/auth/afterSignIn';
 import { useSession } from '../../../src/features/auth/useSession';
 import { clearDraft, peekDraft, saveDraft } from '../../../src/features/booking/draft';
-import { SlotGrid } from '../../../src/features/booking/SlotGridView';
+import { BookingCalendar } from '../../../src/features/booking/BookingCalendar';
+import { BookedMoment } from '../../../src/features/booking/BookedMoment';
+import { Ticket } from '../../../src/features/booking/Ticket';
+import { TimeList } from '../../../src/features/booking/TimeList';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
+import { askToNotify } from '../../../src/features/notifications/reviewReminders';
+import { ScreenHeader } from '../../../src/components/ScreenHeader';
 import { Button, Chip, Photo } from '../../../src/components/ui';
+import { bestDeals } from '../../../src/lib/deals';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { formatKm } from '../../../src/lib/format';
-import { useTabSpace } from '../../../src/lib/tabSpace';
-import { colors, radius, space, type } from '../../../src/lib/theme';
-import { dateParts, localDateLabel, localTime, nextDates, todayLocal } from '../../../src/lib/time';
+import { colors, radius, space, type, themed } from '../../../src/lib/theme';
+import { nextDates, todayLocal } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each Book press starts fresh even on a still-mounted tab.
-type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; at?: string; resume?: string };
-type Step = 'services' | 'staff' | 'day' | 'time' | 'confirm';
+type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; at?: string; resume?: string; packageId?: string };
+type Step = 'services' | 'staff' | 'day' | 'time' | 'note' | 'confirm';
 const ANY = 'any';
 // Errors after which the chosen time is no longer good: pick again from fresh times.
 const REPICK = new Set(['slot_taken', 'too_soon', 'too_far', 'outside_hours', 'staff_cannot_do_service']);
@@ -28,33 +34,36 @@ const REPICK = new Set(['slot_taken', 'too_soon', 'too_far', 'outside_hours', 's
 export default function Book() {
   const params = useLocalSearchParams<Params>();
   // A new salon/service/hairdresser starts a fresh flow; `resume` alone does not.
-  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId, params.at].join('|');
+  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId, params.at, params.packageId].join('|');
   return <BookFlow key={key} {...params} />;
 }
 
-function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Params) {
+function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, packageId }: Params) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const tabSpace = useTabSpace();
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const salonQ = useQuery({ queryKey: ['salon', salonId], queryFn: () => getSalon(salonId), enabled: !!salonId });
 
   const [initial] = useState(() => {
     const d = resume ? peekDraft(salonId) : null;
     if (!d) clearDraft();
-    if (d) return { selected: d.serviceIds, staff: d.staff as string | null, date: d.date as string | null, slot: d.slot as { staffId: string; startsAt: string } | null, step: 'confirm' as Step };
+    if (d) return { note: d.note ?? '', selected: d.serviceIds, staff: d.staff as string | null, date: d.date as string | null, slot: d.slot as { staffId: string; startsAt: string } | null, step: 'confirm' as Step };
     const ids = serviceIds ? serviceIds.split(',').filter(Boolean) : serviceId ? [serviceId] : [];
-    return { selected: ids, staff: staffId ?? null, date: null, slot: null, step: (ids.length && staffId ? 'day' : 'services') as Step };
+    return { note: '', selected: ids, staff: staffId ?? null, date: null, slot: null, step: (ids.length && staffId ? 'day' : packageId ? 'staff' : 'services') as Step };
   });
   const [selected, setSelected] = useState<string[]>(initial.selected);
   const [staff, setStaff] = useState<string | null>(initial.staff);
   const [date, setDate] = useState<string | null>(initial.date);
   const [slot, setSlot] = useState(initial.slot);
+  const [note, setNote] = useState(initial.note);
   const [step, setStep] = useState<Step>(initial.step);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [doneId, setDoneId] = useState<string | null>(null);
+  const [celebrated, setCelebrated] = useState(false);
+  const celebrate = useCallback(() => setCelebrated(true), []);
 
   useEffect(() => {
     if (resume) clearAfterSignIn();
@@ -66,26 +75,74 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
     return selected.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   }, [salon, selected]);
   const chosenIds = services.map((s) => s.id);
-  const totalPrice = services.reduce((sum, s) => sum + s.price, 0);
+  // A package keeps its price only with exactly its own services.
+  const pack = salon?.packages?.find((p) => p.id === packageId && p.serviceIds.join() === chosenIds.join());
+  // Services picked one by one get the package price too.
+  const deals = pack ? [] : bestDeals(services, salon?.packages ?? []);
+  const totalPrice = pack?.price ?? services.reduce((sum, s) => sum + s.price, 0) - deals.reduce((sum, d) => sum + d.saving, 0);
   const totalMinutes = services.reduce((sum, s) => sum + s.minutes, 0);
   const eligible = (salon?.staff ?? []).filter((m) => chosenIds.every((id) => m.serviceIds.includes(id)));
   const staffValid = staff === ANY || eligible.some((m) => m.id === staff);
   const columns = staff === ANY ? eligible : eligible.filter((m) => m.id === staff);
 
+  const staffId_ = staff === ANY ? undefined : (staff ?? undefined);
+  const ready = !!salon && chosenIds.length > 0 && staffValid;
+  const days = nextDates(todayLocal(), salon?.bookingHorizonDays ?? 30);
+  const freeQ = useQuery({
+    queryKey: ['free-days', salonId, chosenIds, staff, days[0], days.length],
+    queryFn: () => getFreeDays({ salonId, serviceIds: chosenIds, from: days[0], days: days.length, staffId: staffId_ }),
+    enabled: ready,
+  });
+  const free = freeQ.data && new Map(freeQ.data.map((d) => [d.day, d.free]));
+  // Until a day is picked, open on the first one with a free time.
+  const day = date ?? days.find((d) => (free?.get(d) ?? 0) > 0) ?? null;
   const slotsQ = useQuery({
-    queryKey: ['slots', salonId, chosenIds, date, staff],
-    queryFn: () =>
-      getAvailableSlots({ salonId, serviceIds: chosenIds, date: date!, staffId: staff === ANY ? undefined : staff! }),
-    enabled: !!salon && !!date && chosenIds.length > 0 && staffValid,
+    queryKey: ['slots', salonId, chosenIds, day, staff],
+    queryFn: () => getAvailableSlots({ salonId, serviceIds: chosenIds, date: day!, staffId: staffId_ }),
+    enabled: ready && !!day,
   });
   const rows = toSlotRows(slotsQ.data ?? [], columns.map((m) => m.id));
-
-  if (salonQ.isError) return <View style={s.screen}><Text style={s.text}>{t('setup.loadFailed')}</Text></View>;
-  if (!salon) return <View style={s.screen} />;
 
   // Book again with a hairdresser who no longer does all the services: choose again.
   const current: Step =
     chosenIds.length === 0 ? 'services' : step !== 'services' && !staffValid ? 'staff' : step;
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // One step at a time; from the first step, back to where booking was opened.
+  function goBack() {
+    setError(null);
+    if (doneId) return router.canDismiss() ? router.dismissAll() : router.replace('/');
+    if (current === 'confirm') return setStep('note');
+    if (current === 'note') return setStep('time');
+    if (current === 'day' || current === 'time') return setStep('staff');
+    if (current === 'staff' && !packageId) return setStep('services');
+    return leave();
+  }
+  // Android's own back button does the same.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goBack();
+        return true;
+      });
+      return () => sub.remove();
+    }, [current, doneId]),
+  );
+  // The ✕ leaves booking in one tap, back to the map, list or My bookings.
+  const exit = () => (router.canDismiss() ? router.dismissAll() : router.replace('/'));
+  function close() {
+    // Already booked: there is nothing left to lose.
+    if (doneId) return exit();
+    Alert.alert(t('booking.exitTitle'), t('booking.exitBody'), [
+      { text: t('booking.exitStay'), style: 'cancel' },
+      { text: t('booking.exitLeave'), style: 'destructive', onPress: exit },
+    ]);
+  }
+  const header = (background?: string) => <ScreenHeader title={t('booking.title')} onBack={goBack} onClose={close} background={background} />;
+
+  if (salonQ.isError) return <View style={s.scroll}>{header()}<Text style={s.failed}>{t('setup.loadFailed')}</Text></View>;
+  if (!salon) return <View style={s.scroll}>{header()}</View>;
+
   const staffName = (id: string) => salon.staff.find((m) => m.id === id)?.name ?? '';
   const totalText = t('booking.total', { price: formatKm(totalPrice), count: totalMinutes });
 
@@ -101,25 +158,34 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
     setStep('time');
   }
 
-  async function confirm() {
-    if (!slot || !date || !staff) return;
+  async function confirm(auth: '/(auth)/sign-in' | '/(auth)/sign-up' = '/(auth)/sign-in') {
+    if (!slot || !day || !staff) return;
     if (!session) {
-      saveDraft({ salonId, serviceIds: chosenIds, staff, date, slot });
+      saveDraft({ salonId, serviceIds: chosenIds, staff, date: day, slot, note });
       setAfterSignIn({
         pathname: '/book/[salonId]',
-        params: { salonId, ...(serviceId ? { serviceId } : {}), ...(serviceIds ? { serviceIds } : {}), ...(staffId ? { staffId } : {}), ...(at ? { at } : {}), resume: '1' },
+        params: { salonId, ...(serviceId ? { serviceId } : {}), ...(serviceIds ? { serviceIds } : {}), ...(staffId ? { staffId } : {}), ...(at ? { at } : {}), ...(packageId ? { packageId } : {}), resume: '1' },
       });
-      router.push('/(auth)/sign-in');
+      router.push(auth);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const id = await createBooking({ salonId, staffId: slot.staffId, serviceIds: chosenIds, startsAt: slot.startsAt });
+      const id = pack
+        ? await createPackageBooking({ packageId: pack.id, staffId: slot.staffId, startsAt: slot.startsAt })
+        : await createBooking({ salonId, staffId: slot.staffId, serviceIds: chosenIds, startsAt: slot.startsAt });
       clearDraft();
+      // The booking stands even if the note doesn't get through.
+      if (note.trim()) await setBookingNote(id, note).catch(() => setError(t('booking.noteFailed')));
       setDoneId(id);
+      // Ask here, where "we'll remind you to rate it" makes sense.
+      askToNotify()
+        .then(() => queryClient.invalidateQueries({ queryKey: ['my-bookings'] }))
+        .catch(() => {});
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['slots', salonId] });
+      queryClient.invalidateQueries({ queryKey: ['free-days', salonId] });
     } catch (e) {
       const k = rpcErrorKey(e);
       setError(t(`errors.${k}`));
@@ -127,70 +193,73 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
         setSlot(null);
         setStep('time');
         slotsQ.refetch();
+        freeQ.refetch();
       }
     } finally {
       setBusy(false);
     }
   }
 
+  const ticket = (startsAt: string, staffId: string, onChangeTime?: () => void) => (
+    <Ticket
+      salon={salon}
+      staff={salon.staff.find((m) => m.id === staffId) ?? { name: '', photoUrl: null }}
+      services={services}
+      packageName={pack?.name}
+      deals={deals}
+      startsAt={startsAt}
+      minutes={totalMinutes}
+      total={totalPrice}
+      onChangeTime={onChangeTime}
+      backdrop={colors.page}
+    />
+  );
+
   if (doneId && slot) {
     return (
-      <ScrollView style={s.scroll} contentContainerStyle={s.screen}>
-        <Text style={s.title}>{t('booking.booked')}</Text>
-        <View style={s.ticket}>
-          <Text style={s.time}>{localTime(slot.startsAt)}</Text>
-          <Text style={type.heading}>{localDateLabel(slot.startsAt)}</Text>
-          <Text style={s.text}>{salon.name}</Text>
-          <Text style={s.text}>{staffName(slot.staffId)}</Text>
-          <Text style={s.text}>{services.map((x) => x.name).join(', ')}</Text>
-          <Text style={s.bold}>{`${t('booking.totalLabel')}: ${formatKm(totalPrice)}`}</Text>
+      <View style={s.tinted}>
+      {celebrated ? null : <BookedMoment onDone={celebrate} />}
+      {header(colors.page)}
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={s.screen}>
+        <View style={s.doneHead}>
+          <View style={s.tick}><Text style={s.tickMark}>✓</Text></View>
+          <Text style={s.title}>{t('booking.booked')}</Text>
         </View>
-        <Button label={t('booking.myBookings')} onPress={() => router.push('/bookings')} />
+        {ticket(slot.startsAt, slot.staffId)}
+        {error ? <Text style={s.error}>{error}</Text> : null}
+        {note.trim() && !error ? <Text style={s.sent}>{`${t('booking.yourNote')}: ${note.trim()}`}</Text> : null}
+        <Button label={t('booking.myBookings')} onPress={() => router.dismissTo('/bookings')} style={{ marginTop: space.md }} />
       </ScrollView>
+      </View>
     );
   }
 
-  const back = (to: Step) => (
-    <Pressable onPress={() => { setError(null); setStep(to); }}>
-      <Text style={s.link}>{t('booking.back')}</Text>
-    </Pressable>
-  );
-
-  const dayStrip = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-      {nextDates(todayLocal(), salon.bookingHorizonDays ?? 30).map((d) => {
-        const p = dateParts(d);
-        const on = d === date;
-        return (
-          <Pressable key={d} testID={`day-${d}`} accessibilityRole="button" style={[s.day, on && s.on]} onPress={() => pickDay(d)}>
-            <Text style={[s.dayText, on && s.onText]}>{t(`booking.weekdayShort${p.weekday}`)}</Text>
-            <Text style={[s.dayText, on && s.onText]}>{p.dayMonth}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-
-  const pinned = current === 'services' || (current === 'confirm' && !!slot);
+  const confirming = current === 'confirm' && !!slot;
 
   return (
-    <View style={[s.scroll, { paddingBottom: tabSpace }]}>
-      <ScrollView contentContainerStyle={s.screen}>
-        <Text style={s.title}>{salon.name}</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[confirming ? s.tinted : s.scroll, { paddingBottom: insets.bottom }]}>
+      {header(confirming ? colors.page : undefined)}
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={s.screen}>
+        <View>
+          <Text style={s.title}>
+            {confirming ? t('booking.confirmTitle') : current === 'services' ? t('booking.services') : current === 'note' ? t('booking.noteHeading') : salon.name}
+          </Text>
+          {current === 'services' || current === 'note' ? <Text style={type.muted}>{salon.name}</Text> : null}
+        </View>
         {error ? <Text style={s.error}>{error}</Text> : null}
 
         {current === 'services' ? (
           <>
-            <Text style={s.heading}>{t('booking.services')}</Text>
             {salon.services.map((sv) => {
               const on = selected.includes(sv.id);
               return (
-                <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.option, on && s.optionOn]} onPress={() => toggle(sv.id)}>
+                <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.service, on && s.optionOn]} onPress={() => toggle(sv.id)}>
+                  <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.checkMark}>✓</Text> : null}</View>
                   <View style={s.optionText}>
                     <Text style={s.bold}>{sv.name}</Text>
-                    <Text style={type.muted}>{`${formatKm(sv.price)} · ${t('salons.minutes', { count: sv.minutes })}`}</Text>
+                    <Text style={type.muted}>{t('salons.minutes', { count: sv.minutes })}</Text>
                   </View>
-                  <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.checkMark}>✓</Text> : null}</View>
+                  <Text style={s.price}>{formatKm(sv.price)}</Text>
                 </Pressable>
               );
             })}
@@ -199,6 +268,13 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
 
         {current === 'staff' ? (
           <>
+            {pack ? (
+              <Text style={s.bold}>{`${pack.name}: ${services.map((x) => x.name).join(', ')}`}</Text>
+            ) : (
+              <View style={{ alignSelf: 'flex-start' }}>
+                <Chip label={`${services.map((x) => x.name).join(', ')} ▾`} on={false} onPress={() => { setError(null); setStep('services'); }} />
+              </View>
+            )}
             <Text style={s.heading}>{t('booking.pickStaff')}</Text>
             {eligible.length === 0 ? (
               <Text style={s.text}>{t('booking.noStaff')}</Text>
@@ -210,68 +286,95 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
                 </Pressable>
               ))
             )}
-            {back('services')}
           </>
         ) : null}
 
-        {current === 'day' ? (
+        {current === 'day' || current === 'time' ? (
           <>
-            <Text style={s.heading}>{t('booking.pickDay')}</Text>
-            {dayStrip}
-            {back('staff')}
-          </>
-        ) : null}
-
-        {current === 'time' ? (
-          <>
-            {dayStrip}
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Chip label={`${t('booking.staff')}: ${staff === ANY ? t('booking.anyone') : staffName(staff!)} ▾`} on={false} onPress={() => { setError(null); setStep('staff'); }} />
+            </View>
+            <BookingCalendar days={days} free={free} selected={day} onPick={pickDay} />
             <Text style={s.heading}>{t('booking.pickTime')}</Text>
-            {slotsQ.isError ? (
-              <Text style={s.error}>{t('errors.unknown')}</Text>
+            {slotsQ.isError || freeQ.isError ? <Text style={s.error}>{t('errors.unknown')}</Text> : null}
+            {freeQ.data && !day ? (
+              <Text style={s.text}>{t('booking.noDays')}</Text>
             ) : slotsQ.data && rows.length === 0 ? (
               <Text style={s.text}>{t('booking.noTimes')}</Text>
             ) : (
-              <SlotGrid
+              <TimeList
                 rows={rows}
                 staff={columns}
-                onPick={(sid, startsAt) => { setError(null); setSlot({ staffId: sid, startsAt }); setStep('confirm'); }}
+                onPick={(sid, startsAt) => { setError(null); setDate(day); setSlot({ staffId: sid, startsAt }); setStep('note'); }}
               />
             )}
-            {back('day')}
+          </>
+        ) : null}
+
+        {current === 'note' && slot ? (
+          <>
+            <Text style={s.text}>{t('booking.noteHint')}</Text>
+            <TextInput
+              accessibilityLabel={t('booking.noteTitle')}
+              placeholder={t('booking.notePlaceholder')}
+              placeholderTextColor={colors.placeholder}
+              value={note}
+              onChangeText={setNote}
+              maxLength={500}
+              multiline
+              style={s.noteInput}
+            />
+            <Text style={s.counter}>{`${note.length}/500`}</Text>
           </>
         ) : null}
 
         {current === 'confirm' && slot ? (
           <>
-            <Text style={s.heading}>{t('booking.confirmTitle')}</Text>
-            <View style={s.ticket}>
-              <Text style={s.time}>{localTime(slot.startsAt)}</Text>
-              <Text style={s.text}>{`${t('booking.when')}: ${localDateLabel(slot.startsAt)} ${localTime(slot.startsAt)}`}</Text>
-              <Text style={s.text}>{`${t('booking.salon')}: ${salon.name}`}</Text>
-              <Text style={s.text}>{`${t('booking.staff')}: ${staffName(slot.staffId)}`}</Text>
-              <Text style={s.text}>{`${t('booking.servicesLabel')}: ${services.map((x) => x.name).join(', ')}`}</Text>
-            </View>
-            {!session ? <Text style={s.text}>{t('booking.signInToBook')}</Text> : null}
-            {back('time')}
+            {ticket(slot.startsAt, slot.staffId, () => { setError(null); setStep('time'); })}
+            <Pressable accessibilityRole="button" style={s.noteCard} onPress={() => { setError(null); setStep('note'); }}>
+              <View style={{ flex: 1 }}>
+                <Text style={type.strong}>{note.trim() ? t('booking.yourNote') : t('booking.addNote')}</Text>
+                {note.trim() ? <Text style={type.body}>{note.trim()}</Text> : null}
+              </View>
+              {note.trim() ? <Text style={s.edit}>{t('booking.editNote')}</Text> : null}
+            </Pressable>
+            {!session ? (
+              <View style={s.signIn}>
+                <Text style={type.heading}>{t('booking.signInTitle')}</Text>
+                <Text style={type.muted}>{t('booking.signInToBook')}</Text>
+              </View>
+            ) : null}
           </>
         ) : null}
       </ScrollView>
 
-      {pinned ? (
-        <View style={s.bar}>
-          <Text style={s.total}>{totalText}</Text>
-          {current === 'services' ? (
-            <Button label={t('booking.next')} disabled={chosenIds.length === 0} onPress={() => setStep('staff')} />
-          ) : (
-            <Button label={t('booking.confirm')} disabled={busy} onPress={confirm} />
-          )}
+      {current === 'services' ? (
+        <View style={[s.actions, s.summary]}>
+          <View style={{ flex: 1 }}>
+            {deals.map((d) => (
+              <Text key={d.name} style={s.deal}>{`${d.name}: ${t('packages.save', { amount: formatKm(d.saving) })}`}</Text>
+            ))}
+            <Text style={s.total}>{chosenIds.length ? totalText : t('booking.pickService')}</Text>
+          </View>
+          <Button label={t('booking.next')} disabled={chosenIds.length === 0} onPress={() => setStep(staffId && staff === staffId && staffValid ? 'day' : 'staff')} />
         </View>
       ) : null}
-    </View>
+      {current === 'note' && slot ? (
+        <View style={s.actions}>
+          <Button label={note.trim() ? t('booking.next') : t('booking.skipNote')} onPress={() => setStep('confirm')} />
+        </View>
+      ) : null}
+      {confirming ? (
+        <View style={s.actions}>
+          <Button label={session ? t('booking.confirm') : t('booking.signInAndBook')} disabled={busy} onPress={() => confirm()} />
+          {!session ? <Button label={t('booking.createAccount')} variant="soft" onPress={() => confirm('/(auth)/sign-up')} /> : null}
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   screen: { padding: space.lg, gap: space.md, flexGrow: 1 },
   title: type.title,
@@ -279,20 +382,28 @@ const s = StyleSheet.create({
   text: type.body,
   bold: type.strong,
   error: { ...type.strong, color: colors.danger },
-  link: { ...type.strong, color: colors.primary, paddingVertical: space.sm },
+  noteCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, marginTop: space.sm },
+  edit: { ...type.strong, color: colors.primary },
+  counter: { ...type.muted, textAlign: 'right' },
+  noteInput: { ...type.body, fontSize: 18, minHeight: 170, textAlignVertical: 'top', backgroundColor: colors.background, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.primary, padding: space.lg },
+  sent: { ...type.muted, textAlign: 'center' },
+  failed: { ...type.body, padding: space.lg },
+  service: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.lg, padding: space.lg },
+  price: type.heading,
+  deal: { alignSelf: 'flex-start', overflow: 'hidden', backgroundColor: colors.accent, color: colors.onAccent, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 2, fontWeight: '800', fontSize: 13, marginBottom: 4 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.lg, boxShadow: '0 -4px 16px rgba(33, 26, 41, 0.08)' },
   option: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: space.lg },
   optionOn: { borderColor: colors.primary, backgroundColor: colors.surface },
   optionText: { flex: 1, gap: 2 },
-  check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkMark: { color: colors.onPrimary, fontWeight: '800' },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkMark: { color: colors.text, fontWeight: '800' },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  day: { backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space.md, minWidth: 62, alignItems: 'center', gap: 2 },
-  on: { backgroundColor: colors.primary },
-  dayText: type.strong,
-  onText: { color: colors.onPrimary },
-  ticket: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl, gap: space.sm },
-  time: type.display,
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  tinted: { flex: 1, backgroundColor: colors.page },
+  doneHead: { alignItems: 'center', gap: space.sm },
+  tick: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  tickMark: { fontSize: 34, fontWeight: '800', color: colors.text },
+  signIn: { alignItems: 'center', gap: space.xs, paddingTop: space.lg },
+  actions: { padding: space.lg, gap: space.sm, backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   total: { ...type.strong, flex: 1 },
-});
+}));

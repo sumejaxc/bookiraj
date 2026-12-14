@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { signInWithApple, signInWithGoogle } from '../../api/auth';
-import { colors, radius, space, type } from '../../lib/theme';
+import { colors, radius, space, type, themed, useScheme } from '../../lib/theme';
 
 function GoogleIcon() {
   return (
@@ -20,6 +20,7 @@ function GoogleIcon() {
 
 export function SocialButtons() {
   const { t } = useTranslation();
+  const scheme = useScheme();
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +46,7 @@ export function SocialButtons() {
       {Platform.OS === 'ios' ? (
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle[scheme === 'dark' ? 'WHITE' : 'BLACK']}
           cornerRadius={26}
           style={s.apple}
           onPress={() => run(signInWithApple, t('auth.appleFailed'))}
@@ -60,11 +61,11 @@ export function SocialButtons() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   wrap: { gap: space.md },
   apple: { height: 52 },
   google: { height: 52, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
   error: { color: colors.danger },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs },
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-});
+}));

@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, space, type } from '../../lib/theme';
+import { colors, radius, space, type, themed } from '../../lib/theme';
 import type { SlotRow } from './slotGrid';
 
 type Props = {
@@ -32,7 +32,7 @@ export function SlotGrid({ rows, staff, onPick }: Props) {
     );
   }
   return (
-    <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" horizontal contentContainerStyle={{ flexGrow: 1 }}>
       <View style={s.grid}>
           <View style={s.row}>
             <View style={s.timeCell} />
@@ -67,7 +67,7 @@ export function SlotGrid({ rows, staff, onPick }: Props) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grid: { gap: space.sm },
   row: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
@@ -77,4 +77,4 @@ const s = StyleSheet.create({
   free: { borderWidth: 1.5, borderColor: colors.primary },
   freeText: { color: colors.primary, fontWeight: '700' },
   busy: { backgroundColor: colors.surface },
-});
+}));

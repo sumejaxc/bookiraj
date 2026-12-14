@@ -1,1 +1,1 @@
-export { default } from '../(client)/profile';
+export { default } from '../(client)/(tabs)/profile';

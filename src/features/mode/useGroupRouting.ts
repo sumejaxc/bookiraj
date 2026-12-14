@@ -9,7 +9,7 @@ import { useMode, type Mode } from './useMode';
 //   a mode switch): go to the calendar, once per change.
 // Nothing happens while memberships are loading, and a mode change made while
 // on onboarding (which navigates itself) is consumed there; one made on an auth
-// screen stays pending until the user reaches an app group.
+// or the welcome screen stays pending until the user reaches an app group.
 export function useGroupRouting(group: string | undefined, enabled: boolean) {
   const router = useRouter();
   const { mode, canUseSalon, settled } = useMode();
@@ -17,12 +17,12 @@ export function useGroupRouting(group: string | undefined, enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || !settled) return;
-    // On auth screens (or before routing is known) leave the change pending, so
+    // On auth and welcome screens (or before routing is known) leave the change pending, so
     // it is applied once the user lands in (client).
-    if (!group || group === '(auth)') return;
+    if (!group || group === '(auth)' || group === 'welcome') return;
     const changed = lastMode.current !== mode;
     lastMode.current = mode;
-    if (group === '(salon)' && !canUseSalon) router.replace('/(client)');
+    if (group === '(salon)' && !canUseSalon) router.replace('/');
     else if (group === '(client)' && mode === 'salon' && changed) router.replace('/(salon)/calendar');
   }, [enabled, settled, mode, canUseSalon, group, router]);
 }

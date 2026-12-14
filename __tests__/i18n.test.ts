@@ -1,12 +1,12 @@
 import i18n from 'i18next';
 import { initI18n, setLanguage } from '../src/lib/i18n';
 
-test('falls back to bs for unknown device language', async () => {
-  await initI18n('de');
+test('is Bosnian when nothing was chosen', async () => {
+  await initI18n();
   expect(i18n.language).toBe('bs');
 });
 
-test('uses en for English devices', async () => {
+test('uses English when it was chosen', async () => {
   await initI18n('en-GB');
   expect(i18n.language).toBe('en');
 });

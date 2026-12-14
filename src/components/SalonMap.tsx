@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet } from 'react-native';
 import MapView, { Marker, Polygon, type Region } from 'react-native-maps';
 
 import { BOSNIA_BORDER } from '../lib/bosnia';
@@ -10,7 +10,7 @@ export type MapSalon = { id: string; name: string; latitude: number; longitude: 
 // Whole of Bosnia and Herzegovina.
 const BOSNIA = { latitude: 44.1, longitude: 17.8, latitudeDelta: 3.2, longitudeDelta: 3.6 };
 
-type Props = { salons: MapSalon[]; selectedId: string | null; onSelect: (id: string | null) => void };
+type Props = { salons: MapSalon[]; selectedId: string | null; onSelect: (id: string | null) => void; me?: Point | null; recenter?: number; focus?: number };
 
 // Everything around the country, with the country cut out of it.
 const OUTSIDE = [
@@ -20,19 +20,28 @@ const OUTSIDE = [
 const inBosnia = (r: Region) =>
   r.latitude > 42.4 && r.latitude < 45.4 && r.longitude > 15.6 && r.longitude < 19.8 && r.longitudeDelta < 7;
 
-export function SalonMap({ salons, selectedId, onSelect }: Props) {
+export function SalonMap({ salons, selectedId, onSelect, me, recenter = 0, focus = 0 }: Props) {
   const map = useRef<MapView>(null);
   const key = salons.map((x) => x.id).join();
   const selected = salons.find((x) => x.id === selectedId);
 
   // Frame the salons being shown, then follow the selected one.
   useEffect(() => {
-    if (salons.length === 0) return;
+    // With a salon picked, stay on it.
+    if (salons.length === 0 || selectedId) return;
     map.current?.fitToCoordinates(salons, { edgePadding: { top: 180, right: 60, bottom: 220, left: 60 }, animated: true });
   }, [key]);
+  // Only when asked with the location button.
+  useEffect(() => {
+    if (me && recenter) map.current?.animateToRegion({ ...me, latitudeDelta: 0.08, longitudeDelta: 0.08 });
+  }, [recenter, me?.latitude, me?.longitude]);
   useEffect(() => {
     if (selected) map.current?.animateCamera({ center: selected });
   }, [selected?.id]);
+  // Picked from the search results: go there and zoom in.
+  useEffect(() => {
+    if (selected && focus) map.current?.animateToRegion({ latitude: selected.latitude, longitude: selected.longitude, latitudeDelta: 0.03, longitudeDelta: 0.03 });
+  }, [focus]);
 
   return (
     <MapView
@@ -40,11 +49,13 @@ export function SalonMap({ salons, selectedId, onSelect }: Props) {
       style={StyleSheet.absoluteFill}
       initialRegion={BOSNIA}
       minZoomLevel={6}
+      showsUserLocation={!!me}
       rotateEnabled={false}
       pitchEnabled={false}
       // Pulled or zoomed away from the country: come back.
       onRegionChangeComplete={(r) => { if (!inBosnia(r)) map.current?.animateToRegion(BOSNIA); }}
-      onPress={(e) => { if (e.nativeEvent.action !== 'marker-press') onSelect(null); }}
+      onPress={(e) => { Keyboard.dismiss(); if (e.nativeEvent.action !== 'marker-press') onSelect(null); }}
+      onPanDrag={() => Keyboard.dismiss()}
     >
       <Polygon coordinates={OUTSIDE} holes={[BOSNIA_BORDER]} fillColor="rgba(120, 116, 128, 0.62)" strokeWidth={0} />
       <Polygon coordinates={BOSNIA_BORDER} fillColor="transparent" strokeColor={colors.primary} strokeWidth={2} />

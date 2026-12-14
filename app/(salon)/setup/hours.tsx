@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { colors } from '../../../src/lib/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, space, themed, type } from '../../../src/lib/theme';
 import { Field } from '../../../src/components/Field';
 
 import { saveWorkingHours } from '../../../src/api/salonAdmin';
-import { formStyles as s } from '../../../src/features/auth/styles';
+import { Page, Panel } from '../../../src/components/Panel';
+import { Button, Chip } from '../../../src/components/ui';
 import { useMode } from '../../../src/features/mode/useMode';
 import { useWorkingHours, type HoursRow } from '../../../src/features/setup/queries';
 import { useSalonStaff } from '../../../src/features/setup/useSalonRole';
@@ -43,33 +44,36 @@ function HoursEditor({ staffId }: { staffId: string }) {
     <>
       {isError ? <Text style={s.error}>{t('setup.loadFailed')}</Text> : null}
       {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
-        <View key={wd} style={{ gap: 6 }}>
-          <Text style={[s.text, { fontWeight: '700' }]}>{t(`setup.weekday${wd}`)}</Text>
-          {loaded && rows.every((r) => r.weekday !== wd) ? (
-            <Text style={{ color: colors.textMuted }}>{t('setup.closed')}</Text>
-          ) : null}
+        <View key={wd} style={s.day}>
+          <View style={s.dayHead}>
+            <Text style={s.dayName}>{t(`setup.weekday${wd}`)}</Text>
+            {loaded && rows.every((r) => r.weekday !== wd) ? <Text style={type.muted}>{t('setup.closed')}</Text> : null}
+            {loaded ? (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => change((cur) => [...cur, { weekday: wd, start: '09:00', end: '17:00' }])}>
+                <Text style={s.addRow}>{`+ ${t('setup.addRow')}`}</Text>
+              </Pressable>
+            ) : null}
+          </View>
           {rows.map((r, i) =>
             r.weekday !== wd ? null : (
-              <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View key={i} style={s.range}>
                 <Field containerStyle={{ flex: 1 }} label={t('setup.from')} value={r.start} onChangeText={(v) => edit(i, { start: v })} />
                 <Field containerStyle={{ flex: 1 }} label={t('setup.to')} value={r.end} onChangeText={(v) => edit(i, { end: v })} />
-                <Pressable onPress={() => change((cur) => cur.filter((_, idx) => idx !== i))}>
-                  <Text style={s.link}>{t('setup.removeRow')}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('setup.removeRow')}
+                  style={s.remove}
+                  onPress={() => change((cur) => cur.filter((_, idx) => idx !== i))}
+                >
+                  <Text style={s.removeText}>✕</Text>
                 </Pressable>
               </View>
             ),
           )}
-          {loaded ? (
-            <Pressable onPress={() => change((cur) => [...cur, { weekday: wd, start: '09:00', end: '17:00' }])}>
-              <Text style={s.link}>{t('setup.addRow')}</Text>
-            </Pressable>
-          ) : null}
         </View>
       ))}
-      {msg ? <Text style={msg.error ? s.error : s.text}>{msg.text}</Text> : null}
-      <Pressable accessibilityRole="button" style={[s.button, !loaded && { opacity: 0.5 }]} onPress={save} disabled={!loaded}>
-        <Text style={s.buttonText}>{t('setup.save')}</Text>
-      </Pressable>
+      {msg ? <Text style={msg.error ? s.error : s.saved}>{msg.text}</Text> : null}
+      <Button label={t('setup.save')} onPress={save} disabled={!loaded} />
     </>
   );
 }
@@ -82,16 +86,28 @@ export default function Hours() {
   const current = staffId ?? staff?.[0]?.id ?? null;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      <Text style={s.text}>{t('setup.pickStaff')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {(staff ?? []).map((st) => (
-          <Pressable key={st.id} onPress={() => setStaffId(st.id)}>
-            <Text style={[s.text, st.id === current && { fontWeight: '700' }]}>{st.display_name}</Text>
-          </Pressable>
-        ))}
-      </View>
+    <Page>
+      <Panel title={t('setup.pickStaff')}>
+        <View style={s.chips}>
+          {(staff ?? []).map((st) => (
+            <Chip key={st.id} label={st.display_name} on={st.id === current} onPress={() => setStaffId(st.id)} />
+          ))}
+        </View>
+      </Panel>
       {current ? <HoursEditor key={current} staffId={current} /> : null}
-    </ScrollView>
+    </Page>
   );
 }
+
+const s = themed(() => StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  day: { backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  dayName: { ...type.heading, fontSize: 17, flex: 1 },
+  addRow: { ...type.strong, fontSize: 14, color: colors.primary },
+  range: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
+  remove: { width: 44, height: 50, alignItems: 'center', justifyContent: 'center' },
+  removeText: { fontSize: 18, color: colors.danger },
+  error: { ...type.strong, color: colors.danger },
+  saved: type.strong,
+}));

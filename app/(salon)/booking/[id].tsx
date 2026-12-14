@@ -2,18 +2,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cancelBooking } from '../../../src/api/booking';
 import { calendarBooking, dayBookings, moveBooking } from '../../../src/api/calendar';
 import { getSalon } from '../../../src/api/salons';
+import { Panel } from '../../../src/components/Panel';
+import { ScreenHeader } from '../../../src/components/ScreenHeader';
+import { Button } from '../../../src/components/ui';
 import { SlotGrid } from '../../../src/features/booking/SlotGridView';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
 import { WeekStrip } from '../../../src/features/calendar/DayView';
 import { DAY_END, DAY_START, STEP_MINUTES, moveSlots } from '../../../src/features/calendar/layoutDay';
 import { useMode } from '../../../src/features/mode/useMode';
 import { rpcErrorKey } from '../../../src/lib/errors';
-import { colors } from '../../../src/lib/theme';
+import { colors, fonts, space, themed, type } from '../../../src/lib/theme';
 import { localDate, localDateLabel, localTime } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each open starts fresh even on a still-mounted hidden tab.
@@ -27,6 +31,7 @@ export default function BookingDetail() {
 function Detail({ id }: { id: string }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { salonId } = useMode();
   const bookingQ = useQuery({ queryKey: ['calendar-booking', id], queryFn: () => calendarBooking(id), enabled: !!id });
@@ -43,12 +48,21 @@ function Detail({ id }: { id: string }) {
     enabled: !!salonId && !!moveDate,
   });
 
+  const leaveMove = () => {
+    setTarget(null);
+    setMoveDate(null);
+  };
+  // Back goes one step: out of choosing a new time, then to the calendar.
+  const header = (
+    <ScreenHeader title={t('calendar.details')} background={colors.page} onBack={() => (moveDate ? leaveMove() : router.navigate('/(salon)/calendar'))} />
+  );
+
   const b = bookingQ.data;
   const salon = salonQ.data;
   if (bookingQ.isError || salonQ.isError) {
-    return <View style={s.screen}><Text style={s.error}>{t('setup.loadFailed')}</Text></View>;
+    return <View style={s.screen}>{header}<Text style={s.failed}>{t('setup.loadFailed')}</Text></View>;
   }
-  if (!b || !salon) return <View style={s.screen} />;
+  if (!b || !salon) return <View style={s.screen}>{header}</View>;
 
   const staffName = (sid: string) => salon.staff.find((m) => m.id === sid)?.name ?? '';
   // Same services, so only hairdressers who do all of them.
@@ -89,71 +103,93 @@ function Detail({ id }: { id: string }) {
   }
 
   const confirmed = b.status === 'confirmed';
+  const line = (label: string, value: string) => (
+    <View style={s.line}>
+      <Text style={type.muted}>{label}</Text>
+      <Text style={s.value}>{value}</Text>
+    </View>
+  );
 
   return (
-    <ScrollView contentContainerStyle={s.screen}>
-      <Text style={s.title}>{b.clientName}</Text>
-      <Text style={s.text}>{`${t('calendar.phone')}: ${b.clientPhone}`}</Text>
-      <Text style={s.text}>{`${t('booking.staff')}: ${staffName(b.staffId)}`}</Text>
-      <Text style={s.text}>{`${t('booking.servicesLabel')}: ${b.services.join(', ')}`}</Text>
-      <Text style={s.text}>{`${t('booking.when')}: ${localDateLabel(b.startsAt)} ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
-      <Text style={s.muted}>{t(b.source === 'app' ? 'calendar.sourceApp' : 'calendar.sourceManual')}</Text>
-      {!confirmed ? <Text style={s.error}>{t('bookings.cancelled')}</Text> : null}
-      {error ? <Text style={s.error}>{error}</Text> : null}
+    <View style={s.screen}>
+      {header}
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space.xl }]}>
+        <View style={s.when}>
+          <Text style={s.clock}>{localTime(b.startsAt)}</Text>
+          <Text style={s.date}>{`${localDateLabel(b.startsAt)}, ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
+          <Text style={s.client}>{b.clientName}</Text>
+        </View>
 
-      {confirmed && !moveDate ? (
-        <>
-          <Pressable style={s.button} disabled={busy} onPress={() => { setError(null); setMoveDate(localDate(b.startsAt)); }}>
-            <Text style={s.buttonText}>{t('calendar.move')}</Text>
-          </Pressable>
-          <Pressable style={[s.danger, busy && s.disabled]} disabled={busy} onPress={askCancel}>
-            <Text style={s.buttonText}>{t('calendar.cancel')}</Text>
-          </Pressable>
-        </>
-      ) : null}
+        {!confirmed ? <Text style={s.error}>{t('bookings.cancelled')}</Text> : null}
+        {error ? <Text style={s.error}>{error}</Text> : null}
 
-      {confirmed && moveDate ? (
-        <>
-          <Text style={s.heading}>{t('calendar.moveTitle')}</Text>
-          <Text style={s.muted}>{t('calendar.moveHint')}</Text>
-          <WeekStrip date={moveDate} onChange={(d) => { setTarget(null); setMoveDate(d); }} />
-          {target ? (
-            <Pressable style={[s.button, busy && s.disabled]} disabled={busy} onPress={() => run(() => moveBooking(id, target.staffId, target.startsAt))}>
-              <Text style={s.buttonText}>
-                {t('calendar.moveTo', { when: `${localDateLabel(target.startsAt)} ${localTime(target.startsAt)}`, name: staffName(target.staffId) })}
-              </Text>
-            </Pressable>
-          ) : null}
-          {dayQ.isError ? (
-            <Text style={s.error}>{t('errors.unknown')}</Text>
-          ) : dayQ.data && rows.length === 0 ? (
-            <Text style={s.text}>{t('booking.noTimes')}</Text>
-          ) : (
-            <SlotGrid rows={rows} staff={eligible} onPick={(staffId, startsAt) => { setError(null); setTarget({ staffId, startsAt }); }} />
-          )}
-          <Pressable onPress={() => { setTarget(null); setMoveDate(null); }}>
-            <Text style={s.link}>{t('booking.back')}</Text>
-          </Pressable>
-        </>
-      ) : null}
+        {!moveDate ? (
+          <>
+            <Panel>
+              {line(t('calendar.phone'), b.clientPhone)}
+              <Button label={t('calendar.call')} variant="soft" onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} />
+              {line(t('booking.staff'), staffName(b.staffId))}
+              {line(t('booking.servicesLabel'), b.services.join(', '))}
+              <Text style={type.muted}>{t(b.source === 'app' ? 'calendar.sourceApp' : 'calendar.sourceManual')}</Text>
+            </Panel>
+            {b.note ? (
+              <View style={s.note}>
+                <Text style={s.noteTitle}>{t('calendar.clientNote')}</Text>
+                <Text style={s.noteText}>{b.note}</Text>
+              </View>
+            ) : null}
+            {confirmed ? (
+              <>
+                <Button label={t('calendar.move')} disabled={busy} onPress={() => { setError(null); setMoveDate(localDate(b.startsAt)); }} />
+                <Button label={t('calendar.cancel')} variant="danger" disabled={busy} onPress={askCancel} />
+              </>
+            ) : null}
+          </>
+        ) : null}
 
-      <Pressable onPress={() => router.navigate('/(salon)/calendar')}>
-        <Text style={s.link}>{t('calendar.backToCalendar')}</Text>
-      </Pressable>
-    </ScrollView>
+        {confirmed && moveDate ? (
+          <>
+            <Text style={type.heading}>{t('calendar.moveTitle')}</Text>
+            <Text style={type.muted}>{t('calendar.moveHint')}</Text>
+            <View style={s.week}>
+              <WeekStrip date={moveDate} onChange={(d) => { setTarget(null); setMoveDate(d); }} />
+            </View>
+            {target ? (
+              <Button
+                label={t('calendar.moveTo', { when: `${localDateLabel(target.startsAt)} ${localTime(target.startsAt)}`, name: staffName(target.staffId) })}
+                disabled={busy}
+                onPress={() => run(() => moveBooking(id, target.staffId, target.startsAt))}
+              />
+            ) : null}
+            <Panel>
+              {dayQ.isError ? (
+                <Text style={s.error}>{t('errors.unknown')}</Text>
+              ) : dayQ.data && rows.length === 0 ? (
+                <Text style={type.body}>{t('booking.noTimes')}</Text>
+              ) : (
+                <SlotGrid rows={rows} staff={eligible} onPick={(staffId, startsAt) => { setError(null); setTarget({ staffId, startsAt }); }} />
+              )}
+            </Panel>
+          </>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
 
-const s = StyleSheet.create({
-  screen: { padding: 16, gap: 10, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  heading: { fontSize: 18, fontWeight: '600', color: colors.text, marginTop: 4 },
-  text: { color: colors.text },
-  muted: { color: colors.textMuted },
-  error: { color: colors.danger, fontWeight: '600' },
-  link: { color: colors.primary, fontWeight: '600', paddingVertical: 8 },
-  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center' },
-  danger: { backgroundColor: colors.danger, borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '600' },
-  disabled: { opacity: 0.5 },
-});
+const s = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.page },
+  content: { padding: space.lg, gap: space.md },
+  failed: { ...type.body, padding: space.lg },
+  when: { backgroundColor: colors.brand, borderRadius: 28, padding: space.xl },
+  clock: { fontFamily: fonts.display, fontSize: 56, lineHeight: 64, color: colors.onBrand },
+  date: { fontSize: 15, color: colors.onBrand, opacity: 0.8 },
+  client: { fontSize: 22, fontWeight: '800', color: colors.onBrand, marginTop: space.md },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
+  value: { ...type.strong, flex: 1, textAlign: 'right' },
+  note: { backgroundColor: colors.accent, borderRadius: 18, padding: space.lg, gap: space.xs },
+  noteTitle: { fontSize: 14, fontWeight: '800', color: colors.onAccent },
+  noteText: { fontSize: 16, color: colors.onAccent },
+  week: { marginHorizontal: -space.lg },
+  error: { ...type.strong, color: colors.danger },
+}));

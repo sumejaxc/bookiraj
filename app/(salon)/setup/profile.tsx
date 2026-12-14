@@ -1,12 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 import { Field } from '../../../src/components/Field';
+import { CategoryTiles } from '../../../src/components/CategoryTiles';
 import { LocationPicker } from '../../../src/components/SalonMap';
 
 import { updateSalon } from '../../../src/api/salonAdmin';
-import { formStyles as s } from '../../../src/features/auth/styles';
+import { Page, Panel } from '../../../src/components/Panel';
+import { Button } from '../../../src/components/ui';
+import { colors, type } from '../../../src/lib/theme';
 import { useMode } from '../../../src/features/mode/useMode';
 import { supabase } from '../../../src/lib/supabase';
 
@@ -18,6 +21,7 @@ export default function SalonProfile() {
     name: '', address: '', city: '', description: '', phone: '', email: '', cutoff: '2',
   });
   const [point, setPoint] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
 
   const { data } = useQuery({
@@ -35,6 +39,7 @@ export default function SalonProfile() {
 
   useEffect(() => {
     if (!data) return;
+    setCategories(data.salon.categories);
     const { latitude, longitude } = data.salon;
     setPoint(latitude != null && longitude != null ? { latitude, longitude } : null);
     setF({
@@ -53,7 +58,7 @@ export default function SalonProfile() {
   async function save() {
     if (!salonId) return;
     setMsg(null);
-    if (!f.name.trim()) return setMsg({ text: t('setup.required'), error: true });
+    if (!f.name.trim() || categories.length === 0) return setMsg({ text: t('setup.required'), error: true });
     try {
       await updateSalon(salonId, {
         name: f.name.trim(),
@@ -63,6 +68,7 @@ export default function SalonProfile() {
         phone: f.phone || null,
         notificationEmail: f.email.trim() || null,
         cancelCutoffHours: Number(f.cutoff.replace(',', '.')),
+        categories,
         latitude: point?.latitude ?? null,
         longitude: point?.longitude ?? null,
       });
@@ -74,20 +80,30 @@ export default function SalonProfile() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      <Field label={t('setup.name')} value={f.name} onChangeText={set('name')} />
-      <Field label={t('setup.address')} value={f.address} onChangeText={set('address')} />
-      <Field label={t('setup.city')} value={f.city} onChangeText={set('city')} />
-      <Text style={s.text}>{t('setup.location')}</Text>
-      {data ? <LocationPicker value={point} onChange={setPoint} /> : null}
-      <Field label={t('setup.description')} value={f.description} onChangeText={set('description')} multiline />
-      <Field label={t('setup.phone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
-      <Field label={t('setup.notificationEmail')} value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
-      <Field label={t('setup.cancelCutoffHours')} value={f.cutoff} onChangeText={set('cutoff')} keyboardType="decimal-pad" />
-      {msg ? <Text style={msg.error ? s.error : s.text}>{msg.text}</Text> : null}
-      <Pressable style={s.button} onPress={save}>
-        <Text style={s.buttonText}>{t('setup.save')}</Text>
-      </Pressable>
-    </ScrollView>
+    <Page>
+      <Panel>
+        <Field label={t('setup.name')} value={f.name} onChangeText={set('name')} />
+        <Field label={t('setup.description')} value={f.description} onChangeText={set('description')} multiline style={{ minHeight: 90, textAlignVertical: 'top' }} />
+        <Field label={t('setup.phone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+      </Panel>
+      <Panel title={t('setup.categories')}>
+        <CategoryTiles
+          selected={categories}
+          onToggle={(c) => setCategories((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]))}
+        />
+      </Panel>
+      <Panel>
+        <Field label={t('setup.address')} value={f.address} onChangeText={set('address')} />
+        <Field label={t('setup.city')} value={f.city} onChangeText={set('city')} />
+        <Text style={type.muted}>{t('setup.location')}</Text>
+        {data ? <LocationPicker value={point} onChange={setPoint} /> : null}
+      </Panel>
+      <Panel>
+        <Field label={t('setup.notificationEmail')} value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
+        <Field label={t('setup.cancelCutoffHours')} value={f.cutoff} onChangeText={set('cutoff')} keyboardType="decimal-pad" />
+      </Panel>
+      {msg ? <Text style={[type.strong, msg.error && { color: colors.danger }]}>{msg.text}</Text> : null}
+      <Button label={t('setup.save')} onPress={save} />
+    </Page>
   );
 }

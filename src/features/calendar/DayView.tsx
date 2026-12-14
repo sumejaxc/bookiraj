@@ -1,25 +1,33 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { CalendarBooking } from '../../api/calendar';
-import { colors } from '../../lib/theme';
+import { Photo } from '../../components/ui';
+import { colors, fonts, radius, space, themed, type } from '../../lib/theme';
 import { dateParts, fromMinutes, localTime, shiftDate, toMinutes, todayLocal, weekOf } from '../../lib/time';
 import { DAY_END, DAY_START, STEP_MINUTES, layoutDay } from './layoutDay';
 
-const PX_PER_MINUTE = 1.2;
-const COLUMN_WIDTH = 120;
-const GUTTER = 48;
+const PX_PER_MINUTE = 1.3;
+const COLUMN_WIDTH = 124;
+const GUTTER = 50;
+// Room above the first hour, so its label is not cut off.
+const HEAD = 10;
 
 type Props = {
   bookings: CalendarBooking[];
-  staff: { id: string; name: string }[];
+  staff: { id: string; name: string; photoUrl?: string | null }[];
   onPressEmpty: (staffId: string, time: string) => void;
   onPressBooking: (id: string) => void;
+  // Left free at the end, under floating things.
+  bottomSpace?: number;
 };
 
 // One column per hairdresser. Tapping an empty place gives the hairdresser and
 // the time snapped down to the step; tapping a block gives its booking.
-export function DayView({ bookings, staff, onPressEmpty, onPressBooking }: Props) {
+export function DayView({ bookings, staff, onPressEmpty, onPressBooking, bottomSpace = 0 }: Props) {
+  const screen = useWindowDimensions().width;
+  // With few hairdressers the columns share the whole width.
+  const width = Math.max(COLUMN_WIDTH, (screen - GUTTER - space.sm) / Math.max(1, staff.length));
   const startMin = toMinutes(DAY_START);
   const height = (toMinutes(DAY_END) - startMin) * PX_PER_MINUTE;
   const columns = layoutDay(bookings, staff.map((m) => m.id), DAY_START, DAY_END, PX_PER_MINUTE);
@@ -28,11 +36,11 @@ export function DayView({ bookings, staff, onPressEmpty, onPressBooking }: Props
   const lines = hours.map((m) => <View key={m} style={[s.line, { top: (m - startMin) * PX_PER_MINUTE }]} />);
 
   return (
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: bottomSpace }}>
       <View style={s.row}>
         <View style={{ width: GUTTER }}>
           <View style={s.headerCell} />
-          <View style={{ height }}>
+          <View style={{ height, marginTop: HEAD }}>
             {hours.map((m) => (
               <Text key={m} style={[s.hour, { top: (m - startMin) * PX_PER_MINUTE - 7 }]}>
                 {fromMinutes(m)}
@@ -40,18 +48,19 @@ export function DayView({ bookings, staff, onPressEmpty, onPressBooking }: Props
             ))}
           </View>
         </View>
-        <ScrollView horizontal>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal>
           {columns.map((col, i) => {
             const member = staff[i];
             const labelled = new Set<string>();
             return (
-              <View key={col.staffId} style={{ width: COLUMN_WIDTH }}>
-                <Text style={[s.headerCell, s.header]} numberOfLines={1}>
-                  {member.name}
-                </Text>
+              <View key={col.staffId} style={{ width }}>
+                <View style={s.headerCell}>
+                  <Photo uri={member.photoUrl ?? null} name={member.name} style={s.face} />
+                  <Text style={s.header} numberOfLines={1}>{member.name}</Text>
+                </View>
                 <Pressable
                   accessibilityLabel={member.name}
-                  style={[s.column, { height }]}
+                  style={[s.column, { height, marginTop: HEAD }]}
                   onPress={(e) => {
                     const m = Math.floor(e.nativeEvent.locationY / PX_PER_MINUTE / STEP_MINUTES) * STEP_MINUTES;
                     onPressEmpty(col.staffId, fromMinutes(startMin + m));
@@ -67,11 +76,11 @@ export function DayView({ bookings, staff, onPressEmpty, onPressBooking }: Props
                         key={`${bl.bookingId}-${j}`}
                         accessibilityRole="button"
                         accessibilityLabel={first ? `${localTime(b.startsAt)} ${b.clientName}` : undefined}
-                        style={[s.block, bl.kind === 'wait' ? s.wait : s.busy, { top: bl.top, height: bl.height }]}
+                        style={[s.block, bl.kind === 'wait' ? s.wait : s.busy, b.source === 'app' && bl.kind !== 'wait' && s.fromApp, { top: bl.top, height: bl.height }]}
                         onPress={() => onPressBooking(b.id)}
                       >
                         {first ? (
-                          <Text style={s.blockText} numberOfLines={Math.max(1, Math.floor(bl.height / 14))}>
+                          <Text style={[s.blockText, bl.kind === 'wait' && s.waitText]} numberOfLines={Math.max(1, Math.floor(bl.height / 14))}>
                             {`${localTime(b.startsAt)} ${b.clientName}\n${b.services.join(', ')}`}
                           </Text>
                         ) : null}
@@ -88,30 +97,37 @@ export function DayView({ bookings, staff, onPressEmpty, onPressBooking }: Props
   );
 }
 
-// Arrows for the previous/next day, Today, and the week of `date` to pick from.
+// The week of `date` to pick a day from, with arrows to the weeks around it.
 export function WeekStrip({ date, onChange }: { date: string; onChange: (date: string) => void }) {
   const { t } = useTranslation();
+  const today = todayLocal();
+  const month = `${t(`search.month${Number(date.slice(5, 7))}`)} ${date.slice(0, 4)}`;
+  const arrow = (days: number, label: string, glyph: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} style={s.arrow} onPress={() => onChange(shiftDate(date, days))}>
+      <Text style={s.arrowText}>{glyph}</Text>
+    </Pressable>
+  );
   return (
     <View style={s.strip}>
       <View style={s.arrows}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('calendar.prevDay')} style={s.arrow} onPress={() => onChange(shiftDate(date, -1))}>
-          <Text style={s.arrowText}>‹</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" style={s.arrow} onPress={() => onChange(todayLocal())}>
-          <Text style={s.today}>{t('calendar.today')}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('calendar.nextDay')} style={s.arrow} onPress={() => onChange(shiftDate(date, 1))}>
-          <Text style={s.arrowText}>›</Text>
-        </Pressable>
+        <Text style={s.month}>{month}</Text>
+        {date !== today ? (
+          <Pressable accessibilityRole="button" style={s.todayPill} onPress={() => onChange(today)}>
+            <Text style={s.today}>{t('calendar.today')}</Text>
+          </Pressable>
+        ) : null}
+        {arrow(-7, t('calendar.prevWeek'), '‹')}
+        {arrow(7, t('calendar.nextWeek'), '›')}
       </View>
       <View style={s.week}>
         {weekOf(date).map((d) => {
           const p = dateParts(d);
           const on = d === date;
           return (
-            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.day, on && s.on]} onPress={() => onChange(d)}>
-              <Text style={[s.dayText, on && s.onText]}>{t(`booking.weekdayShort${p.weekday}`)}</Text>
-              <Text style={[s.dayText, on && s.onText]}>{p.dayMonth}</Text>
+            <Pressable key={d} accessibilityRole="button" accessibilityLabel={p.dayMonth} accessibilityState={{ selected: on }} style={[s.day, on && s.on]} onPress={() => onChange(d)}>
+              <Text style={[s.weekday, on && s.onText]}>{t(`booking.weekdayShort${p.weekday}`)}</Text>
+              <Text style={[s.number, on && s.onText]}>{Number(d.slice(8))}</Text>
+              <View style={[s.dot, d === today && s.dotOn]} />
             </Pressable>
           );
         })}
@@ -120,25 +136,34 @@ export function WeekStrip({ date, onChange }: { date: string; onChange: (date: s
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row' },
-  headerCell: { height: 28 },
-  header: { color: colors.text, fontWeight: '600', textAlign: 'center', paddingTop: 4 },
-  hour: { position: 'absolute', left: 0, width: GUTTER - 6, textAlign: 'right', fontSize: 12, color: colors.textMuted },
+  headerCell: { height: 58, alignItems: 'center', gap: 2 },
+  face: { width: 34, height: 34, borderRadius: 17 },
+  header: { ...type.strong, fontSize: 13 },
+  hour: { position: 'absolute', left: 0, width: GUTTER - 8, textAlign: 'right', fontSize: 12, color: colors.textMuted },
   column: { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  line: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: '#ddd' },
-  block: { position: 'absolute', left: 3, right: 3, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
-  busy: { backgroundColor: colors.primary },
-  wait: { backgroundColor: '#cfe5fb' },
-  blockText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  strip: { gap: 8 },
-  arrows: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  arrow: { paddingHorizontal: 14, paddingVertical: 6 },
-  arrowText: { fontSize: 24, color: colors.primary, fontWeight: '600' },
-  today: { color: colors.primary, fontWeight: '600' },
-  week: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { flex: 1, marginHorizontal: 2, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingVertical: 6, alignItems: 'center' },
-  dayText: { color: colors.text, fontWeight: '600', fontSize: 12 },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onText: { color: '#fff' },
-});
+  line: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  block: { position: 'absolute', left: 3, right: 3, borderRadius: radius.sm, paddingHorizontal: 6, paddingTop: 3, overflow: 'hidden' },
+  busy: { backgroundColor: colors.brand },
+  // Booked by the client in the app: the amber of the logo's booked slot.
+  fromApp: { borderLeftWidth: 4, borderLeftColor: colors.accent },
+  wait: { backgroundColor: colors.tint },
+  blockText: { color: colors.onBrand, fontSize: 12, fontWeight: '700' },
+  waitText: { color: colors.text },
+  strip: { gap: space.sm, paddingHorizontal: space.lg },
+  arrows: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  month: { ...type.heading, flex: 1 },
+  arrow: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  arrowText: { fontSize: 26, lineHeight: 28, color: colors.primary, fontWeight: '600' },
+  todayPill: { minHeight: 34, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.background, justifyContent: 'center' },
+  today: { color: colors.primary, fontWeight: '700' },
+  week: { flexDirection: 'row', gap: 4 },
+  day: { flex: 1, borderRadius: radius.md, backgroundColor: colors.background, paddingVertical: 8, alignItems: 'center', gap: 2 },
+  weekday: { fontSize: 12, color: colors.textMuted },
+  number: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  dotOn: { backgroundColor: colors.accent },
+  on: { backgroundColor: colors.brand },
+  onText: { color: colors.onBrand },
+}));

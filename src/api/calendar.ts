@@ -14,16 +14,18 @@ export type CalendarBooking = {
   busy: { start: string; end: string }[];
   source: 'app' | 'manual';
   status: 'confirmed' | 'cancelled';
+  note?: string | null;
 };
 
 const SELECT =
-  'id, staff_id, starts_at, ends_at, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
+  'id, staff_id, starts_at, ends_at, note, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
 
 type Row = {
   id: string;
   staff_id: string;
   starts_at: string;
   ends_at: string;
+  note?: string | null;
   source: string;
   status: string;
   salon_clients: { full_name: string; phone: string } | null;
@@ -62,6 +64,7 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     busy: (r.booking_busy ?? []).map((b) => parseRange(b.period)).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
     source: r.source === 'app' ? 'app' : 'manual',
     status: r.status === 'cancelled' ? 'cancelled' : 'confirmed',
+    note: r.note,
   };
 }
 

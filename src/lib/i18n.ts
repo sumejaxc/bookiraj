@@ -1,19 +1,16 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import * as Localization from 'expo-localization';
 
 import bs from '../locales/bs.json';
 import en from '../locales/en.json';
 
 export type Language = 'bs' | 'en';
 
-function pickLanguage(deviceLocale?: string): Language {
-  const locale = deviceLocale ?? Localization.getLocales()[0]?.languageCode ?? 'bs';
-  return locale.toLowerCase().split(/[-_]/)[0] === 'en' ? 'en' : 'bs';
-}
+// The app is for Bosnia: Bosnian unless English was chosen.
+const pickLanguage = (chosen?: string): Language => (chosen?.toLowerCase().split(/[-_]/)[0] === 'en' ? 'en' : 'bs');
 
-export async function initI18n(deviceLocale?: string): Promise<void> {
-  const lng = pickLanguage(deviceLocale);
+export async function initI18n(chosen?: string): Promise<void> {
+  const lng = pickLanguage(chosen);
   if (i18n.isInitialized) {
     await i18n.changeLanguage(lng);
     return;

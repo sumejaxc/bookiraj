@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, radius, space, type } from '../../lib/theme';
+import { colors, radius, space, type, themed } from '../../lib/theme';
 
-export const formStyles = StyleSheet.create({
+export const formStyles = themed(() => StyleSheet.create({
   screen: { flex: 1, padding: space.xl, justifyContent: 'center', gap: space.md, backgroundColor: colors.background },
   input: {
     borderWidth: 1,
@@ -19,4 +19,4 @@ export const formStyles = StyleSheet.create({
   error: { color: colors.danger },
   text: type.body,
   muted: type.muted,
-});
+}));

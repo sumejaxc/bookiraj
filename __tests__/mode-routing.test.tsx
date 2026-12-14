@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
-import Profile from '../app/(client)/profile';
+import Profile from '../app/(client)/(tabs)/profile';
 import CreateSalon from '../app/onboarding/create-salon';
 import { createSalon } from '../src/api/salonAdmin';
 import { AuthGate } from '../src/features/auth/AuthGate';
@@ -15,7 +15,8 @@ const salonRow = { salon_id: 's1', salons: { id: 's1', name: 'Salon Lana' } };
 let mockRows: unknown[] = [];
 let mockSegments: string[] = ['(client)'];
 const mockReplace = jest.fn((href: string) => {
-  mockSegments = href.replace(/^\//, '').split('/').filter(Boolean);
+  // The home address is the client group's first screen.
+  mockSegments = href === '/' ? ['(client)'] : href.replace(/^\//, '').split('/').filter(Boolean);
 });
 
 jest.mock('../src/lib/supabase', () => ({
@@ -90,7 +91,7 @@ test('after create-salon succeeds you land on setup and stay there', async () =>
 test('a client-only user who opens (salon) is sent to (client) exactly once', async () => {
   mockSegments = ['(salon)', 'calendar'];
   const view = await render(tree());
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(client)'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
   await view.rerender(tree());
   await settle();
   expect(mockReplace).toHaveBeenCalledTimes(1);
@@ -110,10 +111,18 @@ test('no redirect while memberships are loading', async () => {
 test('a salon member opening the app goes to the calendar once; mode switches still work', async () => {
   mockRows = [salonRow];
   const view = await render(tree());
+  // The welcome screen plays first, then leaves for home.
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
+  await settle();
+  expect(calendarCalls()).toBe(0);
+  mockSegments = ['(client)'];
+  await view.rerender(tree());
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(salon)/calendar'));
   await view.rerender(tree());
   await settle();
-  expect(mockReplace).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenCalledTimes(2);
+  mockReplace.mockClear();
+  mockReplace('/(salon)/calendar');
 
   // Profile switches to client and navigates to (client): the gate leaves it there.
   await act(() => setModeOverride('client'));
@@ -155,7 +164,7 @@ test('the Profile mode switch navigates exactly once in each direction', async (
   await fireEvent.press(await screen.findByText(en.profile.switchToClient));
   await settle();
   expect(mockReplace).toHaveBeenCalledTimes(1);
-  expect(mockReplace).toHaveBeenLastCalledWith('/(client)');
+  expect(mockReplace).toHaveBeenLastCalledWith('/');
   await view.rerender(tree(<Profile />));
   await settle();
   expect(mockReplace).toHaveBeenCalledTimes(1);
