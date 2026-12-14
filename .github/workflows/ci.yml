@@ -1,0 +1,66 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_CLI: supabase@3.6.0
+
+jobs:
+  app:
+    name: App tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Applies every migration (and the test seed) to a fresh local database.
+      - name: Start local Supabase
+        run: npx --yes "$SUPABASE_CLI" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Run pgTAP tests
+        run: npx --yes "$SUPABASE_CLI" test db
+
+  migrate:
+    name: Apply migrations
+    needs: [app, database]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Never cancel a migration that is already running.
+    concurrency:
+      group: migrate-${{ github.ref_name }}
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ github.ref_name == 'master' && vars.SUPABASE_PROD_PROJECT_REF || vars.SUPABASE_DEV_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Push migrations
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
+            echo "::warning::Supabase is not configured for ${GITHUB_REF_NAME}; migrations were not applied."
+            exit 0
+          fi
+          npx --yes "$SUPABASE_CLI" db push --remote="$PROJECT_REF" --yes
