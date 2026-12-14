@@ -6,6 +6,7 @@ import { Field } from '../../src/components/Field';
 
 import { signIn } from '../../src/api/auth';
 import { formStyles as s } from '../../src/features/auth/styles';
+import { GoogleButton } from '../../src/features/auth/GoogleButton';
 
 export default function SignIn() {
   const { t } = useTranslation();
@@ -55,6 +56,7 @@ export default function SignIn() {
       <Pressable style={s.button} onPress={submit} disabled={busy}>
         <Text style={s.buttonText}>{t('auth.signIn')}</Text>
       </Pressable>
+      <GoogleButton />
       <Link href="/(auth)/sign-up" style={s.link}>
         {t('auth.noAccount')}
       </Link>

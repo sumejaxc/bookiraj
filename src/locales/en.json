@@ -34,7 +34,12 @@
     "verifyContinue": "I have verified",
     "verifyResend": "Send the email again",
     "verifyStillPending": "Your email is not verified yet.",
-    "resent": "Email sent."
+    "resent": "Email sent.",
+    "google": "Continue with Google",
+    "googleFailed": "Google sign-in did not work. Please try again.",
+    "completeProfile": "Add your phone number so salons can reach you about your bookings.",
+    "continue": "Continue",
+    "phoneBosnian": "Enter a Bosnian mobile number, e.g. 061 123 456."
   },
   "profile": {
     "title": "Profile",

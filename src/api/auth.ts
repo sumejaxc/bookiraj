@@ -1,3 +1,6 @@
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+
 import { SALONS_QUERY_KEY, queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
 
@@ -23,10 +26,37 @@ export async function signUp(input: SignUpInput): Promise<void> {
 export async function signIn(email: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await claimStaffInvites();
+}
+
+async function claimStaffInvites(): Promise<void> {
   const { error: claimError } = await supabase.rpc('claim_staff_invites');
   if (claimError) throw claimError;
   // Staff invites may have just granted salon access; refetch any cached salon list.
   await queryClient.invalidateQueries({ queryKey: SALONS_QUERY_KEY });
+}
+
+// Opens Google in the system browser; Supabase sends the tokens back on our deep link.
+export async function signInWithGoogle(): Promise<void> {
+  const redirectTo = Linking.createURL('auth-callback');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw error;
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== 'success') return; // the user closed the browser
+
+  const [beforeHash, hash = ''] = result.url.split('#');
+  const answer = new URLSearchParams(hash || beforeHash.split('?')[1]);
+  const access_token = answer.get('access_token');
+  const refresh_token = answer.get('refresh_token');
+  if (!access_token || !refresh_token) {
+    throw new Error(answer.get('error_description') ?? 'Google sign-in failed');
+  }
+  const { error: sessionError } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (sessionError) throw sessionError;
+  await claimStaffInvites();
 }
 
 export async function signOut(): Promise<void> {
@@ -44,5 +74,16 @@ export async function setProfileLocale(locale: 'bs' | 'en'): Promise<void> {
   const id = data.session?.user.id;
   if (!id) return;
   const { error } = await supabase.from('profiles').update({ locale }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function getProfilePhone(userId: string): Promise<string> {
+  const { data, error } = await supabase.from('profiles').select('phone').eq('id', userId).single();
+  if (error) throw error;
+  return data.phone;
+}
+
+export async function completeProfile(userId: string, phone: string, locale: 'bs' | 'en'): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ phone, locale }).eq('id', userId);
   if (error) throw error;
 }

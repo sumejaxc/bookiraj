@@ -6,6 +6,7 @@ import { SALONS_QUERY_KEY } from '../../lib/queryClient';
 import { useGroupRouting } from '../mode/useGroupRouting';
 import { resetModeOverride } from '../mode/useMode';
 import { peekAfterSignIn } from './afterSignIn';
+import { useProfilePhone } from './useProfilePhone';
 import { useSession } from './useSession';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const group = segments[0];
   const uid = session?.user.id ?? null;
   const unverified = !!session && !session.user.email_confirmed_at;
+
+  const phone = useProfilePhone(unverified ? null : uid);
+  const completing = group === 'complete-profile';
 
   // Whenever the signed-in user changes (sign in, sign out, switch), drop per-user state.
   useEffect(() => {
@@ -29,10 +33,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (loading) return;
     const onVerify = group === '(auth)' && segments[1] === 'verify-email';
     if (unverified && !onVerify) router.replace('/(auth)/verify-email');
-    else if (!unverified && session && group === '(auth)') router.replace(peekAfterSignIn() ?? '/');
-  }, [loading, session, unverified, group, segments, router]);
+    else if (phone.missing && !completing) router.replace('/complete-profile');
+    // Wait for the phone check, so the pending return target isn't used up too early.
+    else if (!unverified && session && group === '(auth)' && !phone.pending) {
+      router.replace(peekAfterSignIn() ?? '/');
+    }
+  }, [loading, session, unverified, group, segments, router, phone.missing, phone.pending, completing]);
 
-  useGroupRouting(group, !loading && !unverified);
+  useGroupRouting(group, !loading && !unverified && !phone.missing && !completing);
 
   return <>{children}</>;
 }

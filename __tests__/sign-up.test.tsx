@@ -39,11 +39,11 @@ test('submitting without a phone shows the phone message and does not sign up', 
   expect(signUp).not.toHaveBeenCalled();
 });
 
-test('a too-short phone is rejected', async () => {
+test('a phone that is not a Bosnian mobile is rejected', async () => {
   await render(<SignUp />);
   await fill({ ...full, [en.auth.phone]: '12-34' });
   await fireEvent.press(screen.getByText(en.auth.signUp));
-  expect(await screen.findByText(en.errors.invalid_phone)).toBeTruthy();
+  expect(await screen.findByText(en.auth.phoneBosnian)).toBeTruthy();
   expect(signUp).not.toHaveBeenCalled();
 });
 
@@ -55,7 +55,7 @@ test('a blank name is rejected', async () => {
   expect(signUp).not.toHaveBeenCalled();
 });
 
-test('a full form calls signUp with exactly the typed values', async () => {
+test('a full form calls signUp with the phone in +387 form', async () => {
   await render(<SignUp />);
   await fill(full);
   await fireEvent.press(screen.getByText(en.auth.signUp));
@@ -63,7 +63,7 @@ test('a full form calls signUp with exactly the typed values', async () => {
   expect(signUp).toHaveBeenCalledWith({
     fullName: 'Amra Hodzic',
     email: 'amra@example.com',
-    phone: '061 123 456',
+    phone: '+38761123456',
     password: 'secret123',
     locale: 'en',
   });

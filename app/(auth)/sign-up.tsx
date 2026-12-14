@@ -6,7 +6,9 @@ import { Field } from '../../src/components/Field';
 
 import { signUp } from '../../src/api/auth';
 import { formStyles as s } from '../../src/features/auth/styles';
+import { GoogleButton } from '../../src/features/auth/GoogleButton';
 import { rpcErrorKey } from '../../src/lib/errors';
+import { toBosnianMobile } from '../../src/lib/phone';
 
 export default function SignUp() {
   const { t, i18n } = useTranslation();
@@ -22,7 +24,8 @@ export default function SignUp() {
     if (!fullName.trim()) return setError(t('auth.nameRequired'));
     if (!email.trim()) return setError(t('auth.emailRequired'));
     if (!phone.trim()) return setError(t('auth.phoneRequired'));
-    if (phone.replace(/\D/g, '').length < 8) return setError(t('errors.invalid_phone'));
+    const mobile = toBosnianMobile(phone);
+    if (!mobile) return setError(t('auth.phoneBosnian'));
     if (!password) return setError(t('auth.passwordRequired'));
     setError(null);
     setBusy(true);
@@ -30,7 +33,7 @@ export default function SignUp() {
       await signUp({
         fullName: fullName.trim(),
         email: email.trim(),
-        phone,
+        phone: mobile,
         password,
         locale: i18n.language === 'en' ? 'en' : 'bs',
       });
@@ -68,6 +71,7 @@ export default function SignUp() {
       <Pressable style={s.button} onPress={submit} disabled={busy}>
         <Text style={s.buttonText}>{t('auth.signUp')}</Text>
       </Pressable>
+      <GoogleButton />
       <Link href="/(auth)/sign-in" style={s.link}>
         {t('auth.haveAccount')}
       </Link>

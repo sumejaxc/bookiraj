@@ -14,6 +14,8 @@ jest.mock('../src/features/mode/useMode', () => ({
   ...jest.requireActual('../src/features/mode/useMode'),
   useMode: () => ({ mode: 'client', canUseSalon: false, settled: true, salonId: null, salons: [] }),
 }));
+let mockPhone = { pending: false, missing: false };
+jest.mock('../src/features/auth/useProfilePhone', () => ({ useProfilePhone: () => mockPhone }));
 const mockReplace = jest.fn();
 let mockSegments: string[] = ['(client)'];
 jest.mock('expo-router', () => ({
@@ -38,6 +40,7 @@ const mount = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockSegments = ['(client)'];
+  mockPhone = { pending: false, missing: false };
   client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
   resetModeOverride();
 });
@@ -101,4 +104,13 @@ test('verified session on an auth screen goes to a pending return target (bookin
   expect(mockReplace).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith(target);
   clearAfterSignIn();
+});
+
+test('a signed-in user without a phone number is asked for it', async () => {
+  mockPhone = { pending: false, missing: true };
+  mockSegments = ['(auth)', 'sign-in'];
+  mocked.mockReturnValue(sess('u1', '2026-01-01'));
+  await mount();
+  expect(mockReplace).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenCalledWith('/complete-profile');
 });

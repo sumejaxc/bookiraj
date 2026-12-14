@@ -34,7 +34,12 @@
     "verifyContinue": "Potvrdio/la sam",
     "verifyResend": "Pošalji e-mail ponovo",
     "verifyStillPending": "E-mail još nije potvrđen.",
-    "resent": "E-mail poslan."
+    "resent": "E-mail poslan.",
+    "google": "Nastavi s Googleom",
+    "googleFailed": "Prijava putem Googlea nije uspjela. Pokušajte ponovo.",
+    "completeProfile": "Dodajte broj telefona kako bi vas salon mogao kontaktirati u vezi s terminima.",
+    "continue": "Nastavi",
+    "phoneBosnian": "Unesite bosanskohercegovački broj mobitela, npr. 061 123 456."
   },
   "profile": {
     "title": "Profil",
