@@ -1,12 +1,13 @@
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { Field } from '../../src/components/Field';
 
 import { signUp } from '../../src/api/auth';
 import { formStyles as s } from '../../src/features/auth/styles';
-import { GoogleButton } from '../../src/features/auth/GoogleButton';
+import { SocialButtons } from '../../src/features/auth/SocialButtons';
+import { AuthScreen } from '../../src/features/auth/AuthScreen';
 import { rpcErrorKey } from '../../src/lib/errors';
 import { toBosnianMobile } from '../../src/lib/phone';
 
@@ -46,7 +47,7 @@ export default function SignUp() {
   }
 
   return (
-    <View style={s.screen}>
+    <AuthScreen headline={t('auth.signUpHeadline')}>
       <Field label={t('auth.fullName')} value={fullName} onChangeText={setFullName} />
       <Field
         label={t('auth.email')}
@@ -71,10 +72,10 @@ export default function SignUp() {
       <Pressable style={s.button} onPress={submit} disabled={busy}>
         <Text style={s.buttonText}>{t('auth.signUp')}</Text>
       </Pressable>
-      <GoogleButton />
+      <SocialButtons />
       <Link href="/(auth)/sign-in" style={s.link}>
         {t('auth.haveAccount')}
       </Link>
-    </View>
+    </AuthScreen>
   );
 }

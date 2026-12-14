@@ -1,12 +1,13 @@
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { Field } from '../../src/components/Field';
 
 import { signIn } from '../../src/api/auth';
 import { formStyles as s } from '../../src/features/auth/styles';
-import { GoogleButton } from '../../src/features/auth/GoogleButton';
+import { SocialButtons } from '../../src/features/auth/SocialButtons';
+import { AuthScreen } from '../../src/features/auth/AuthScreen';
 
 export default function SignIn() {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function SignIn() {
   }
 
   return (
-    <View style={s.screen}>
+    <AuthScreen headline={t('auth.signInHeadline')}>
       <Field
         label={t('auth.email')}
         value={email}
@@ -56,10 +57,10 @@ export default function SignIn() {
       <Pressable style={s.button} onPress={submit} disabled={busy}>
         <Text style={s.buttonText}>{t('auth.signIn')}</Text>
       </Pressable>
-      <GoogleButton />
+      <SocialButtons />
       <Link href="/(auth)/sign-up" style={s.link}>
         {t('auth.noAccount')}
       </Link>
-    </View>
+    </AuthScreen>
   );
 }

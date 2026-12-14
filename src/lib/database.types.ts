@@ -201,16 +201,16 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"salons": {
+                },"reviews": { Row: { "author_name": string,"booking_id": string | null,"comment": string | null,"created_at": string,"id": string,"rating": number,"salon_id": string,"staff_name": string | null }, Insert: { "author_name": string,"rating": number,"salon_id": string }, Update: { "rating"?: number }, Relationships: [ { foreignKeyName: "reviews_booking_id_fkey", columns: ["booking_id"], isOneToOne: true, referencedRelation: "bookings", referencedColumns: ["id"] }, { foreignKeyName: "reviews_salon_id_fkey", columns: ["salon_id"], isOneToOne: false, referencedRelation: "salons", referencedColumns: ["id"] } ] },"salons": {
                   Row: {
-                    "address": string | null,"booking_horizon_days": number,"cancel_cutoff_minutes": number,"category": string,"city": string | null,"created_at": string,"description": string | null,"id": string,"min_notice_minutes": number,"name": string,"phone": string | null,"slot_step_minutes": number
+                    "address": string | null,"booking_horizon_days": number,"cancel_cutoff_minutes": number,"category": string,"city": string | null,"created_at": string,"description": string | null,"id": string,"latitude": number | null,"longitude": number | null,"min_notice_minutes": number,"name": string,"phone": string | null,"slot_step_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"min_notice_minutes"?: number,"name": string,"phone"?: string | null,"slot_step_minutes"?: number
+                    "address"?: string | null,"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name": string,"phone"?: string | null,"slot_step_minutes"?: number
                   }
                   Update: {
-                    "address"?: string | null,"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"min_notice_minutes"?: number,"name"?: string,"phone"?: string | null,"slot_step_minutes"?: number
+                    "address"?: string | null,"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name"?: string,"phone"?: string | null,"slot_step_minutes"?: number
                   }
                   Relationships: [
                     
@@ -373,7 +373,7 @@ isOneToOne: false
 "create_manual_booking":
 { Args: { "p_client_name": string,"p_client_phone": string,"p_salon_id": string,"p_service_ids": (string)[],"p_staff_id": string,"p_starts_at": string }; Returns: string
                            },
-"create_salon":
+"create_review": { Args: { "p_booking_id": string,"p_rating": number,"p_comment"?: string }; Returns: string },"create_salon":
 { Args: { "p_address": string,"p_city": string,"p_name": string,"p_phone": string }; Returns: string
                            },
 "get_available_slots":

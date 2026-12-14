@@ -1,20 +1,28 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { Link, useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { setProfileLocale, signOut } from '../../src/api/auth';
+import { getProfile, setProfileLocale, signOut } from '../../src/api/auth';
 import { useSession } from '../../src/features/auth/useSession';
-import { formStyles as s } from '../../src/features/auth/styles';
 import { SALONS_QUERY_KEY, setSelectedSalon, useMode } from '../../src/features/mode/useMode';
 import { setLanguage } from '../../src/lib/i18n';
+import { useTabSpace } from '../../src/lib/tabSpace';
+import { LogoMark } from '../../src/components/Logo';
+import { Button, Chip, Photo } from '../../src/components/ui';
+import { colors, radius, space, type } from '../../src/lib/theme';
 
 export default function Profile() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const tabSpace = useTabSpace();
   const { session } = useSession();
   const { mode, canUseSalon, salons, salonId, setMode } = useMode();
+  const uid = session?.user.id;
+  const profile = useQuery({ queryKey: ['profile', uid], queryFn: () => getProfile(uid!), enabled: !!uid });
+  const email = session?.user.email ?? '';
+  const name = profile.data?.full_name || email;
 
   async function changeLanguage(lang: 'bs' | 'en') {
     await setLanguage(lang);
@@ -31,62 +39,80 @@ export default function Profile() {
     router.replace('/');
   }
 
+  const row = (label: string, onPress: () => void, danger?: boolean) => (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && s.pressed]}>
+      <Text style={[type.strong, { flex: 1 }, danger && s.danger]}>{label}</Text>
+      <Text style={s.chevron}>›</Text>
+    </Pressable>
+  );
+
   return (
-    <View style={s.screen}>
-      <Text style={s.text}>{t('profile.language')}</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[s.screen, { paddingBottom: space.xxl + tabSpace }]}>
+      {session ? (
+        <View style={s.header}>
+          <Photo uri={null} name={name || '?'} style={s.avatar} />
+          <Text style={type.title}>{name}</Text>
+          <Text style={type.muted}>{email}</Text>
+          {profile.data?.phone ? <Text style={type.muted}>{profile.data.phone}</Text> : null}
+        </View>
+      ) : (
+        <View style={s.signedOut}>
+          <View style={{ alignItems: 'center' }}>
+            <LogoMark size={72} />
+          </View>
+          <Text style={[type.heading, { textAlign: 'center' }]}>{t('profile.signInPrompt')}</Text>
+          <Button label={t('auth.signIn')} onPress={() => router.push('/(auth)/sign-in')} />
+          <Button label={t('auth.signUp')} variant="soft" onPress={() => router.push('/(auth)/sign-up')} />
+        </View>
+      )}
+
+      <Text style={s.heading}>{t('profile.language')}</Text>
+      <View style={s.chips}>
         {(['bs', 'en'] as const).map((lang) => (
-          <Pressable key={lang} onPress={() => changeLanguage(lang)}>
-            <Text style={[s.text, i18n.language === lang && { fontWeight: '700' }]}>
-              {t(`profile.${lang}`)}
-            </Text>
-          </Pressable>
+          <Chip key={lang} label={t(`profile.${lang}`)} on={i18n.language === lang} onPress={() => changeLanguage(lang)} />
         ))}
       </View>
 
-      {!session ? (
+      {session && salons.length > 1 ? (
         <>
-          <Text style={s.text}>{t('profile.signInPrompt')}</Text>
-          <Link href="/(auth)/sign-in" style={s.link}>
-            {t('auth.signIn')}
-          </Link>
-          <Link href="/(auth)/sign-up" style={s.link}>
-            {t('auth.signUp')}
-          </Link>
+          <Text style={s.heading}>{t('profile.salon')}</Text>
+          <View style={s.chips}>
+            {salons.map((salon) => (
+              <Chip key={salon.id} label={salon.name} on={salon.id === salonId} onPress={() => setSelectedSalon(salon.id)} />
+            ))}
+          </View>
         </>
-      ) : (
-        <>
-          {canUseSalon ? (
-            <Pressable
-              style={s.button}
-              onPress={() => {
+      ) : null}
+
+      {session ? (
+        <View style={s.group}>
+          {canUseSalon
+            ? row(mode === 'salon' ? t('profile.switchToClient') : t('profile.switchToSalon'), () => {
                 const next = mode === 'salon' ? 'client' : 'salon';
                 setMode(next);
                 // To salon: AuthGate's group routing navigates. To client: the gate
                 // leaves a member in (salon), so go to (client) here.
                 if (next === 'client') router.replace('/(client)');
-              }}
-            >
-              <Text style={s.buttonText}>
-                {mode === 'salon' ? t('profile.switchToClient') : t('profile.switchToSalon')}
-              </Text>
-            </Pressable>
-          ) : null}
-          {salons.length > 1
-            ? salons.map((salon) => (
-                <Pressable key={salon.id} onPress={() => setSelectedSalon(salon.id)}>
-                  <Text style={[s.text, salon.id === salonId && { fontWeight: '700' }]}>{salon.name}</Text>
-                </Pressable>
-              ))
+              })
             : null}
-          <Link href="/onboarding/create-salon" style={s.link}>
-            {t('profile.registerSalon')}
-          </Link>
-          <Pressable onPress={doSignOut}>
-            <Text style={s.link}>{t('auth.signOut')}</Text>
-          </Pressable>
-        </>
-      )}
-    </View>
+          {row(t('profile.registerSalon'), () => router.push('/onboarding/create-salon'))}
+          {row(t('auth.signOut'), doSignOut, true)}
+        </View>
+      ) : null}
+    </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  screen: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
+  header: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg },
+  avatar: { width: 88, height: 88, borderRadius: 44, marginBottom: space.sm },
+  signedOut: { gap: space.md },
+  heading: { ...type.heading, marginTop: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  group: { marginTop: space.lg, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.lg },
+  pressed: { backgroundColor: colors.border },
+  danger: { color: colors.danger },
+  chevron: { fontSize: 22, color: colors.textMuted },
+});

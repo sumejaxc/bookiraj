@@ -1,22 +1,22 @@
 import { StyleSheet } from 'react-native';
 
-import { colors } from '../../lib/theme';
+import { colors, radius, space, type } from '../../lib/theme';
 
 export const formStyles = StyleSheet.create({
-  screen: { flex: 1, padding: 24, justifyContent: 'center', gap: 12, backgroundColor: colors.background },
+  screen: { flex: 1, padding: space.xl, justifyContent: 'center', gap: space.md, backgroundColor: colors.background },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: radius.md,
+    padding: 14,
     fontSize: 16,
     color: colors.text,
     backgroundColor: colors.background,
   },
-  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  link: { color: colors.primary, textAlign: 'center', padding: 8 },
+  button: { backgroundColor: colors.primary, borderRadius: radius.pill, padding: 15, alignItems: 'center' },
+  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+  link: { color: colors.primary, fontWeight: '600', textAlign: 'center', padding: space.sm },
   error: { color: colors.danger },
-  text: { fontSize: 16, color: colors.text },
-  muted: { color: colors.textMuted },
+  text: type.body,
+  muted: type.muted,
 });

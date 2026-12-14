@@ -6,12 +6,17 @@ export type SalonSummary = {
   city: string | null;
   address: string | null;
   coverPhotoUrl: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  rating?: number | null;
+  reviewCount?: number;
 };
 
 export type SalonDetail = SalonSummary & {
   description: string | null;
   phone: string | null;
   bookingHorizonDays: number;
+  reviews?: { id: string; author: string; staffName: string | null; rating: number; comment: string | null; createdAt: string }[];
   photos: string[];
   staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[] }[];
   services: { id: string; name: string; price: number; minutes: number }[];
@@ -23,16 +28,26 @@ type PhotoRow = { path: string; position: number };
 const sortedPaths = (rows: PhotoRow[] | null) =>
   [...(rows ?? [])].sort((a, b) => a.position - b.position).map((r) => r.path);
 
+const summarise = (rows: { rating: number }[]) => ({
+  rating: rows.length ? rows.reduce((n, r) => n + r.rating, 0) / rows.length : null,
+  reviewCount: rows.length,
+});
+
 export async function listCities(): Promise<string[]> {
   const { data, error } = await supabase.from('salons').select('city').not('city', 'is', null);
   if (error) throw error;
-  const cities = new Set((data ?? []).map((r) => r.city as string).filter((c) => c.trim() !== ''));
-  return [...cities].sort((a, b) => a.localeCompare(b));
+  // Owners type the city by hand, so "sarajevo" and "Sarajevo " are one city.
+  const cities = new Map<string, string>();
+  for (const row of data ?? []) {
+    const name = (row.city as string).trim();
+    if (name) cities.set(name.toLocaleLowerCase(), name.charAt(0).toLocaleUpperCase() + name.slice(1));
+  }
+  return [...cities.values()].sort((a, b) => a.localeCompare(b));
 }
 
 export async function listSalons(city?: string): Promise<SalonSummary[]> {
-  let q = supabase.from('salons').select('id, name, city, address, salon_photos(path, position)');
-  if (city) q = q.eq('city', city);
+  let q = supabase.from('salons').select('id, name, city, address, latitude, longitude, salon_photos(path, position), reviews(rating)');
+  if (city) q = q.ilike('city', `${city}%`);
   const { data, error } = await q.order('name');
   if (error) throw error;
   return (data ?? []).map((s) => {
@@ -42,13 +57,16 @@ export async function listSalons(city?: string): Promise<SalonSummary[]> {
       name: s.name,
       city: s.city,
       address: s.address,
+      latitude: s.latitude,
+      longitude: s.longitude,
+      ...summarise((s.reviews ?? []) as { rating: number }[]),
       coverPhotoUrl: first ? publicUrl(first) : null,
     };
   });
 }
 
 export async function getSalon(id: string): Promise<SalonDetail> {
-  const [salon, staff, services] = await Promise.all([
+  const [salon, staff, services, reviews] = await Promise.all([
     supabase
       .from('salons')
       .select('id, name, city, address, description, phone, booking_horizon_days, salon_photos(path, position)')
@@ -66,10 +84,16 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       .eq('salon_id', id)
       .eq('active', true)
       .order('name'),
+    supabase
+      .from('reviews')
+      .select('id, author_name, staff_name, rating, comment, created_at')
+      .eq('salon_id', id)
+      .order('created_at', { ascending: false }),
   ]);
   if (salon.error) throw salon.error;
   if (staff.error) throw staff.error;
   if (services.error) throw services.error;
+  if (reviews.error) throw reviews.error;
   const photos = sortedPaths(salon.data.salon_photos as PhotoRow[] | null).map(publicUrl);
   const activeServiceIds = new Set((services.data ?? []).map((s) => s.id));
   return {
@@ -82,6 +106,10 @@ export async function getSalon(id: string): Promise<SalonDetail> {
     bookingHorizonDays: salon.data.booking_horizon_days,
     coverPhotoUrl: photos[0] ?? null,
     photos,
+    ...summarise(reviews.data ?? []),
+    reviews: (reviews.data ?? []).map((r) => ({
+      id: r.id, author: r.author_name, staffName: r.staff_name, rating: r.rating, comment: r.comment, createdAt: r.created_at,
+    })),
     staff: (staff.data ?? []).map((m) => ({
       id: m.id,
       name: m.display_name,

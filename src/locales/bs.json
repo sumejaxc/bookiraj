@@ -12,7 +12,8 @@
     "cancel_too_late": "Termin se više ne može otkazati jer je prekasno.",
     "owner_has_salon": "Već imate salon.",
     "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo.",
-    "invalid_phone": "Broj telefona nije ispravan."
+    "invalid_phone": "Broj telefona nije ispravan.",
+    "already_reviewed": "Već ste ocijenili ovu posjetu."
   },
   "auth": {
     "fullName": "Ime i prezime",
@@ -39,7 +40,12 @@
     "googleFailed": "Prijava putem Googlea nije uspjela. Pokušajte ponovo.",
     "completeProfile": "Dodajte broj telefona kako bi vas salon mogao kontaktirati u vezi s terminima.",
     "continue": "Nastavi",
-    "phoneBosnian": "Unesite bosanskohercegovački broj mobitela, npr. 061 123 456."
+    "phoneBosnian": "Unesite bosanskohercegovački broj mobitela, npr. 061 123 456.",
+    "signInHeadline": "Drago nam je da ste se vratili",
+    "signUpHeadline": "Rezervišite sljedeći termin u par sekundi",
+    "or": "ili",
+    "browse": "Samo pregledaj",
+    "appleFailed": "Prijava putem Applea nije uspjela. Pokušajte ponovo."
   },
   "profile": {
     "title": "Profil",
@@ -128,7 +134,8 @@
     "edit": "Uredi",
     "back": "Nazad",
     "loadFailed": "Učitavanje nije uspjelo. Pokušajte ponovo.",
-    "staffDoes": "Usluge koje ovaj frizer radi"
+    "staffDoes": "Usluge koje ovaj frizer radi",
+    "location": "Dodirnite mapu da označite salon"
   },
   "salons": {
     "empty": "Nema pronađenih salona.",
@@ -136,7 +143,12 @@
     "services": "Usluge",
     "staff": "Frizeri",
     "book": "Rezerviši",
-    "minutes": "{{count}} min"
+    "minutes": "{{count}} min",
+    "search": "Pretraži salone po nazivu",
+    "map": "Mapa",
+    "list": "Lista",
+    "close": "Zatvori",
+    "view": "Pogledaj salon i rezerviši"
   },
   "booking": {
     "title": "Rezervacija",
@@ -190,7 +202,10 @@
     "bookAgain": "Rezerviši ponovo",
     "cancelTitle": "Otkazati ovu rezervaciju?",
     "cancelYes": "Da, otkaži",
-    "cancelNo": "Ne"
+    "cancelNo": "Ne",
+    "signedOutTitle": "Ovdje su vaši termini",
+    "emptyBody": "Izaberite salon i vrijeme, i termin će se pojaviti ovdje.",
+    "find": "Pronađi salon"
   },
   "calendar": {
     "prevDay": "Prethodni dan",
@@ -209,5 +224,15 @@
     "moveHint": "Prikazani su svi slobodni termini, i izvan radnog vremena.",
     "moveTo": "Pomjeri na {{when}} · {{name}}",
     "backToCalendar": "Nazad na kalendar"
+  },
+  "reviews": {
+    "title": "Recenzije",
+    "none": "Još nema recenzija.",
+    "count_one": "{{count}} recenzija",
+    "count_few": "{{count}} recenzije",
+    "count_other": "{{count}} recenzija",
+    "write": "Ostavi recenziju",
+    "comment": "Kako je bilo? (nije obavezno)",
+    "send": "Pošalji recenziju"
   }
 }

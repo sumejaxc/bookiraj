@@ -23,6 +23,8 @@ export type SalonPatch = {
   phone?: string | null;
   notificationEmail?: string | null;
   cancelCutoffHours?: number;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type WorkingHoursRow = { weekday: number; start: string; end: string };

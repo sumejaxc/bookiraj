@@ -11,9 +11,11 @@ import { useSession } from '../../../src/features/auth/useSession';
 import { clearDraft, peekDraft, saveDraft } from '../../../src/features/booking/draft';
 import { SlotGrid } from '../../../src/features/booking/SlotGridView';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
+import { Button, Chip, Photo } from '../../../src/components/ui';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { formatKm } from '../../../src/lib/format';
-import { colors } from '../../../src/lib/theme';
+import { useTabSpace } from '../../../src/lib/tabSpace';
+import { colors, radius, space, type } from '../../../src/lib/theme';
 import { dateParts, localDateLabel, localTime, nextDates, todayLocal } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each Book press starts fresh even on a still-mounted tab.
@@ -34,6 +36,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const tabSpace = useTabSpace();
   const { session } = useSession();
   const salonQ = useQuery({ queryKey: ['salon', salonId], queryFn: () => getSalon(salonId), enabled: !!salonId });
 
@@ -132,16 +135,17 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
 
   if (doneId && slot) {
     return (
-      <ScrollView contentContainerStyle={s.screen}>
+      <ScrollView style={s.scroll} contentContainerStyle={s.screen}>
         <Text style={s.title}>{t('booking.booked')}</Text>
-        <Text style={s.text}>{salon.name}</Text>
-        <Text style={s.text}>{staffName(slot.staffId)}</Text>
-        <Text style={s.text}>{services.map((x) => x.name).join(', ')}</Text>
-        <Text style={s.text}>{`${localDateLabel(slot.startsAt)} ${localTime(slot.startsAt)}`}</Text>
-        <Text style={s.bold}>{`${t('booking.totalLabel')}: ${formatKm(totalPrice)}`}</Text>
-        <Pressable style={s.button} onPress={() => router.push('/bookings')}>
-          <Text style={s.buttonText}>{t('booking.myBookings')}</Text>
-        </Pressable>
+        <View style={s.ticket}>
+          <Text style={s.time}>{localTime(slot.startsAt)}</Text>
+          <Text style={type.heading}>{localDateLabel(slot.startsAt)}</Text>
+          <Text style={s.text}>{salon.name}</Text>
+          <Text style={s.text}>{staffName(slot.staffId)}</Text>
+          <Text style={s.text}>{services.map((x) => x.name).join(', ')}</Text>
+          <Text style={s.bold}>{`${t('booking.totalLabel')}: ${formatKm(totalPrice)}`}</Text>
+        </View>
+        <Button label={t('booking.myBookings')} onPress={() => router.push('/bookings')} />
       </ScrollView>
     );
   }
@@ -153,7 +157,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
   );
 
   const dayStrip = (
-    <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
       {nextDates(todayLocal(), salon.bookingHorizonDays ?? 30).map((d) => {
         const p = dateParts(d);
         const on = d === date;
@@ -167,106 +171,128 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume }: Param
     </ScrollView>
   );
 
+  const pinned = current === 'services' || (current === 'confirm' && !!slot);
+
   return (
-    <ScrollView contentContainerStyle={s.screen}>
-      <Text style={s.title}>{salon.name}</Text>
-      {error ? <Text style={s.error}>{error}</Text> : null}
+    <View style={[s.scroll, { paddingBottom: tabSpace }]}>
+      <ScrollView contentContainerStyle={s.screen}>
+        <Text style={s.title}>{salon.name}</Text>
+        {error ? <Text style={s.error}>{error}</Text> : null}
 
-      {current === 'services' ? (
-        <>
-          <Text style={s.heading}>{t('booking.services')}</Text>
-          {salon.services.map((sv) => {
-            const on = selected.includes(sv.id);
-            return (
-              <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.option, on && s.on]} onPress={() => toggle(sv.id)}>
-                <Text style={[s.bold, on && s.onText]}>{sv.name}</Text>
-                <Text style={on ? s.onText : s.text}>{`${formatKm(sv.price)} · ${t('salons.minutes', { count: sv.minutes })}`}</Text>
-              </Pressable>
-            );
-          })}
-          <Text style={s.bold}>{totalText}</Text>
-          <Pressable style={[s.button, chosenIds.length === 0 && s.disabled]} disabled={chosenIds.length === 0} onPress={() => setStep('staff')}>
-            <Text style={s.buttonText}>{t('booking.next')}</Text>
-          </Pressable>
-        </>
-      ) : null}
+        {current === 'services' ? (
+          <>
+            <Text style={s.heading}>{t('booking.services')}</Text>
+            {salon.services.map((sv) => {
+              const on = selected.includes(sv.id);
+              return (
+                <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.option, on && s.optionOn]} onPress={() => toggle(sv.id)}>
+                  <View style={s.optionText}>
+                    <Text style={s.bold}>{sv.name}</Text>
+                    <Text style={type.muted}>{`${formatKm(sv.price)} · ${t('salons.minutes', { count: sv.minutes })}`}</Text>
+                  </View>
+                  <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.checkMark}>✓</Text> : null}</View>
+                </Pressable>
+              );
+            })}
+          </>
+        ) : null}
 
-      {current === 'staff' ? (
-        <>
-          <Text style={s.heading}>{t('booking.pickStaff')}</Text>
-          {eligible.length === 0 ? (
-            <Text style={s.text}>{t('booking.noStaff')}</Text>
+        {current === 'staff' ? (
+          <>
+            <Text style={s.heading}>{t('booking.pickStaff')}</Text>
+            {eligible.length === 0 ? (
+              <Text style={s.text}>{t('booking.noStaff')}</Text>
+            ) : (
+              [{ id: ANY, name: t('booking.anyone'), photoUrl: null }, ...eligible].map((m) => (
+                <Pressable key={m.id} accessibilityRole="button" style={[s.option, staff === m.id && s.optionOn]} onPress={() => { setStaff(m.id); setSlot(null); setStep('day'); }}>
+                  <Photo uri={m.photoUrl} name={m.name} style={s.avatar} />
+                  <Text style={s.bold}>{m.name}</Text>
+                </Pressable>
+              ))
+            )}
+            {back('services')}
+          </>
+        ) : null}
+
+        {current === 'day' ? (
+          <>
+            <Text style={s.heading}>{t('booking.pickDay')}</Text>
+            {dayStrip}
+            {back('staff')}
+          </>
+        ) : null}
+
+        {current === 'time' ? (
+          <>
+            {dayStrip}
+            <Text style={s.heading}>{t('booking.pickTime')}</Text>
+            {slotsQ.isError ? (
+              <Text style={s.error}>{t('errors.unknown')}</Text>
+            ) : slotsQ.data && rows.length === 0 ? (
+              <Text style={s.text}>{t('booking.noTimes')}</Text>
+            ) : (
+              <SlotGrid
+                rows={rows}
+                staff={columns}
+                onPick={(sid, startsAt) => { setError(null); setSlot({ staffId: sid, startsAt }); setStep('confirm'); }}
+              />
+            )}
+            {back('day')}
+          </>
+        ) : null}
+
+        {current === 'confirm' && slot ? (
+          <>
+            <Text style={s.heading}>{t('booking.confirmTitle')}</Text>
+            <View style={s.ticket}>
+              <Text style={s.time}>{localTime(slot.startsAt)}</Text>
+              <Text style={s.text}>{`${t('booking.when')}: ${localDateLabel(slot.startsAt)} ${localTime(slot.startsAt)}`}</Text>
+              <Text style={s.text}>{`${t('booking.salon')}: ${salon.name}`}</Text>
+              <Text style={s.text}>{`${t('booking.staff')}: ${staffName(slot.staffId)}`}</Text>
+              <Text style={s.text}>{`${t('booking.servicesLabel')}: ${services.map((x) => x.name).join(', ')}`}</Text>
+            </View>
+            {!session ? <Text style={s.text}>{t('booking.signInToBook')}</Text> : null}
+            {back('time')}
+          </>
+        ) : null}
+      </ScrollView>
+
+      {pinned ? (
+        <View style={s.bar}>
+          <Text style={s.total}>{totalText}</Text>
+          {current === 'services' ? (
+            <Button label={t('booking.next')} disabled={chosenIds.length === 0} onPress={() => setStep('staff')} />
           ) : (
-            [{ id: ANY, name: t('booking.anyone') }, ...eligible].map((m) => (
-              <Pressable key={m.id} accessibilityRole="button" style={[s.option, staff === m.id && s.on]} onPress={() => { setStaff(m.id); setSlot(null); setStep('day'); }}>
-                <Text style={[s.bold, staff === m.id && s.onText]}>{m.name}</Text>
-              </Pressable>
-            ))
+            <Button label={t('booking.confirm')} disabled={busy} onPress={confirm} />
           )}
-          {back('services')}
-        </>
+        </View>
       ) : null}
-
-      {current === 'day' ? (
-        <>
-          <Text style={s.heading}>{t('booking.pickDay')}</Text>
-          {dayStrip}
-          {back('staff')}
-        </>
-      ) : null}
-
-      {current === 'time' ? (
-        <>
-          {dayStrip}
-          <Text style={s.heading}>{t('booking.pickTime')}</Text>
-          {slotsQ.isError ? (
-            <Text style={s.error}>{t('errors.unknown')}</Text>
-          ) : slotsQ.data && rows.length === 0 ? (
-            <Text style={s.text}>{t('booking.noTimes')}</Text>
-          ) : (
-            <SlotGrid
-              rows={rows}
-              staff={columns}
-              onPick={(sid, startsAt) => { setError(null); setSlot({ staffId: sid, startsAt }); setStep('confirm'); }}
-            />
-          )}
-          {back('day')}
-        </>
-      ) : null}
-
-      {current === 'confirm' && slot ? (
-        <>
-          <Text style={s.heading}>{t('booking.confirmTitle')}</Text>
-          <Text style={s.text}>{`${t('booking.salon')}: ${salon.name}`}</Text>
-          <Text style={s.text}>{`${t('booking.staff')}: ${staffName(slot.staffId)}`}</Text>
-          <Text style={s.text}>{`${t('booking.servicesLabel')}: ${services.map((x) => x.name).join(', ')}`}</Text>
-          <Text style={s.text}>{`${t('booking.when')}: ${localDateLabel(slot.startsAt)} ${localTime(slot.startsAt)}`}</Text>
-          <Text style={s.bold}>{totalText}</Text>
-          {!session ? <Text style={s.text}>{t('booking.signInToBook')}</Text> : null}
-          <Pressable style={[s.button, busy && s.disabled]} disabled={busy} onPress={confirm}>
-            <Text style={s.buttonText}>{t('booking.confirm')}</Text>
-          </Pressable>
-          {back('time')}
-        </>
-      ) : null}
-    </ScrollView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { padding: 16, gap: 10, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  heading: { fontSize: 18, fontWeight: '600', color: colors.text, marginTop: 4 },
-  text: { color: colors.text },
-  bold: { color: colors.text, fontWeight: '600' },
-  error: { color: colors.danger, fontWeight: '600' },
-  link: { color: colors.primary, fontWeight: '600', paddingVertical: 8 },
-  option: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, gap: 2 },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onText: { color: '#fff' },
-  day: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, alignItems: 'center' },
-  dayText: { color: colors.text, fontWeight: '600' },
-  button: { backgroundColor: colors.primary, borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '600' },
-  disabled: { opacity: 0.5 },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  screen: { padding: space.lg, gap: space.md, flexGrow: 1 },
+  title: type.title,
+  heading: { ...type.heading, marginTop: space.xs },
+  text: type.body,
+  bold: type.strong,
+  error: { ...type.strong, color: colors.danger },
+  link: { ...type.strong, color: colors.primary, paddingVertical: space.sm },
+  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: space.lg },
+  optionOn: { borderColor: colors.primary, backgroundColor: colors.surface },
+  optionText: { flex: 1, gap: 2 },
+  check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkMark: { color: colors.onPrimary, fontWeight: '800' },
+  avatar: { width: 44, height: 44, borderRadius: 22 },
+  day: { backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space.md, minWidth: 62, alignItems: 'center', gap: 2 },
+  on: { backgroundColor: colors.primary },
+  dayText: type.strong,
+  onText: { color: colors.onPrimary },
+  ticket: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl, gap: space.sm },
+  time: type.display,
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  total: { ...type.strong, flex: 1 },
 });

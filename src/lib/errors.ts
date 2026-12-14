@@ -8,6 +8,7 @@ export const ERROR_KEYS = [
   'cancel_too_late',
   'owner_has_salon',
   'invalid_phone',
+  'already_reviewed',
 ] as const;
 
 export type ErrorKey = (typeof ERROR_KEYS)[number] | 'unknown';

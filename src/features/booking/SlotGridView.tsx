@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../lib/theme';
+import { colors, radius, space, type } from '../../lib/theme';
 import type { SlotRow } from './slotGrid';
 
 type Props = {
@@ -13,10 +13,27 @@ type Props = {
 // is pressable and carries "HH:mm Name" as its accessibility label.
 export function SlotGrid({ rows, staff, onPick }: Props) {
   const single = staff.length === 1;
+  if (single) {
+    const only = staff[0];
+    return (
+      <View style={s.times}>
+        {rows.filter((r) => r.free[only.id]).map((r) => (
+          <Pressable
+            key={r.startsAt}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.time} ${only.name}`}
+            style={[s.cell, s.free]}
+            onPress={() => onPick(only.id, r.startsAt)}
+          >
+            <Text style={s.freeText}>{r.time}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
   return (
-    <ScrollView horizontal={!single} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
       <View style={s.grid}>
-        {!single ? (
           <View style={s.row}>
             <View style={s.timeCell} />
             {staff.map((m) => (
@@ -25,17 +42,16 @@ export function SlotGrid({ rows, staff, onPick }: Props) {
               </Text>
             ))}
           </View>
-        ) : null}
         {rows.map((r) => (
           <View key={r.startsAt} style={s.row}>
-            {!single ? <Text style={s.timeCell}>{r.time}</Text> : null}
+            <Text style={s.timeCell}>{r.time}</Text>
             {staff.map((m) =>
               r.free[m.id] ? (
                 <Pressable
                   key={m.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${r.time} ${m.name}`}
-                  style={[s.cell, s.free, single && s.singleCell]}
+                  style={[s.cell, s.free]}
                   onPress={() => onPick(m.id, r.startsAt)}
                 >
                   <Text style={s.freeText}>{r.time}</Text>
@@ -52,13 +68,13 @@ export function SlotGrid({ rows, staff, onPick }: Props) {
 }
 
 const s = StyleSheet.create({
-  grid: { gap: 6 },
-  row: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  timeCell: { width: 52, color: colors.text, fontWeight: '600' },
-  header: { color: colors.text, fontWeight: '600', textAlign: 'center' },
-  cell: { width: 84, minHeight: 36, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
-  singleCell: { flex: 1, width: undefined },
-  free: { backgroundColor: colors.primary },
-  freeText: { color: '#fff', fontWeight: '600' },
-  busy: { backgroundColor: '#eee' },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  grid: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  timeCell: { ...type.strong, width: 52 },
+  header: { ...type.strong, textAlign: 'center' },
+  cell: { width: 84, minHeight: 44, borderRadius: radius.sm, justifyContent: 'center', alignItems: 'center' },
+  free: { borderWidth: 1.5, borderColor: colors.primary },
+  freeText: { color: colors.primary, fontWeight: '700' },
+  busy: { backgroundColor: colors.surface },
 });

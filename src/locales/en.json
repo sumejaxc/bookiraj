@@ -12,7 +12,8 @@
     "cancel_too_late": "This booking can no longer be cancelled because it is too late.",
     "owner_has_salon": "You already have a salon.",
     "unknown": "Something went wrong. Please try again.",
-    "invalid_phone": "That phone number isn't valid."
+    "invalid_phone": "That phone number isn't valid.",
+    "already_reviewed": "You already reviewed this visit."
   },
   "auth": {
     "fullName": "Full name",
@@ -39,7 +40,12 @@
     "googleFailed": "Google sign-in did not work. Please try again.",
     "completeProfile": "Add your phone number so salons can reach you about your bookings.",
     "continue": "Continue",
-    "phoneBosnian": "Enter a Bosnian mobile number, e.g. 061 123 456."
+    "phoneBosnian": "Enter a Bosnian mobile number, e.g. 061 123 456.",
+    "signInHeadline": "Good to see you again",
+    "signUpHeadline": "Book your next appointment in seconds",
+    "or": "or",
+    "browse": "Just browse",
+    "appleFailed": "Apple sign-in did not work. Please try again."
   },
   "profile": {
     "title": "Profile",
@@ -128,7 +134,8 @@
     "edit": "Edit",
     "back": "Back",
     "loadFailed": "Could not load. Please try again.",
-    "staffDoes": "Services this hairdresser does"
+    "staffDoes": "Services this hairdresser does",
+    "location": "Tap the map to place your salon"
   },
   "salons": {
     "empty": "No salons found.",
@@ -136,7 +143,12 @@
     "services": "Services",
     "staff": "Hairdressers",
     "book": "Book",
-    "minutes": "{{count}} min"
+    "minutes": "{{count}} min",
+    "search": "Search salons by name",
+    "map": "Map",
+    "list": "List",
+    "close": "Close",
+    "view": "See salon and book"
   },
   "booking": {
     "title": "Book",
@@ -190,7 +202,10 @@
     "bookAgain": "Book again",
     "cancelTitle": "Cancel this booking?",
     "cancelYes": "Yes, cancel",
-    "cancelNo": "No"
+    "cancelNo": "No",
+    "signedOutTitle": "Your bookings live here",
+    "emptyBody": "Pick a salon, choose a time, and it shows up here.",
+    "find": "Find a salon"
   },
   "calendar": {
     "prevDay": "Previous day",
@@ -209,5 +224,15 @@
     "moveHint": "All free times are shown, also outside opening hours.",
     "moveTo": "Move to {{when}} · {{name}}",
     "backToCalendar": "Back to calendar"
+  },
+  "reviews": {
+    "title": "Reviews",
+    "none": "No reviews yet.",
+    "count_one": "{{count}} review",
+    "count_other": "{{count}} reviews",
+    "write": "Leave a review",
+    "comment": "What was it like? (optional)",
+    "send": "Send review",
+    "count_few": "{{count}} reviews"
   }
 }

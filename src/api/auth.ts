@@ -1,3 +1,4 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -59,6 +60,32 @@ export async function signInWithGoogle(): Promise<void> {
   await claimStaffInvites();
 }
 
+// Native Apple sheet (iOS only); Supabase verifies the token Apple returns.
+export async function signInWithApple(): Promise<void> {
+  let credential: AppleAuthentication.AppleAuthenticationCredential;
+  try {
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return;
+    throw e;
+  }
+  if (!credential.identityToken) throw new Error('Apple sign-in failed');
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
+  if (error) throw error;
+  // Apple sends the name only on the very first sign-in, and not inside the token.
+  const fullName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ');
+  if (fullName && data.user) {
+    const { error: nameError } = await supabase.from('profiles').update({ full_name: fullName }).eq('id', data.user.id);
+    if (nameError) throw nameError;
+  }
+  await claimStaffInvites();
+}
+
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
@@ -75,6 +102,12 @@ export async function setProfileLocale(locale: 'bs' | 'en'): Promise<void> {
   if (!id) return;
   const { error } = await supabase.from('profiles').update({ locale }).eq('id', id);
   if (error) throw error;
+}
+
+export async function getProfile(userId: string): Promise<{ full_name: string; phone: string }> {
+  const { data, error } = await supabase.from('profiles').select('full_name, phone').eq('id', userId).single();
+  if (error) throw error;
+  return data;
 }
 
 export async function getProfilePhone(userId: string): Promise<string> {
