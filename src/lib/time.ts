@@ -45,6 +45,22 @@ export function shiftDate(date: string, days: number): string {
 }
 
 // The Monday-to-Sunday week containing `date`.
+// The same day a number of months on (or the last day of that month when it is shorter).
+export function shiftMonth(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const last = new Date(y, m - 1 + months + 1, 0);
+  return format(new Date(last.getFullYear(), last.getMonth(), Math.min(d, last.getDate())), 'yyyy-MM-dd');
+}
+
+// Whole weeks (Monday first) that cover the month of the date, for a month grid.
+export function monthWeeks(date: string): string[][] {
+  const first = `${date.slice(0, 8)}01`;
+  const lastDay = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0).getDate();
+  const start = shiftDate(first, 1 - dateParts(first).weekday);
+  const count = Math.ceil((dateParts(first).weekday - 1 + lastDay) / 7);
+  return Array.from({ length: count }, (_, i) => nextDates(shiftDate(start, i * 7), 7));
+}
+
 export const weekOf = (date: string): string[] => nextDates(shiftDate(date, 1 - dateParts(date).weekday), 7);
 
 // 'HH:mm' ↔ minutes since midnight.

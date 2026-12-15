@@ -109,7 +109,7 @@ isOneToOne: false
                   ]
                 },"packages": { Row: { "id": string,"salon_id": string,"name": string,"description": string | null,"price": number,"active": boolean }; Insert: never; Update: { "active"?: boolean }; Relationships: [] },"package_services": { Row: { "package_id": string,"position": number,"service_id": string }; Insert: never; Update: never; Relationships: [{ foreignKeyName: "package_services_package_id_fkey"; columns: ["package_id"]; isOneToOne: false; referencedRelation: "packages"; referencedColumns: ["id"] }] },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"interests": string[] | null,"locale": string,"phone": string
+                    "avatar_path": string | null,"created_at": string,"full_name": string,"id": string,"interests": string[] | null,"locale": string,"phone": string
                   }
                   ComputedFields: never
                   Insert: {
@@ -309,14 +309,14 @@ isOneToOne: false
                   ]
                 },"time_off": {
                   Row: {
-                    "id": string,"note": string | null,"period": unknown,"staff_id": string
+                    "id": string,"note": string | null,"period": unknown,"reason": string,"staff_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"note"?: string | null,"period": unknown,"staff_id": string
+                    "id"?: string,"note"?: string | null,"period": unknown,"reason"?: string,"staff_id": string
                   }
                   Update: {
-                    "id"?: string,"note"?: string | null,"period"?: unknown,"staff_id"?: string
+                    "id"?: string,"note"?: string | null,"period"?: unknown,"reason"?: string,"staff_id"?: string
                   }
                   Relationships: [
                     {
@@ -373,7 +373,7 @@ isOneToOne: false
 "create_manual_booking":
 { Args: { "p_client_name": string,"p_client_phone": string,"p_salon_id": string,"p_service_ids": (string)[],"p_staff_id": string,"p_starts_at": string }; Returns: string
                            },
-"salons_with_free_time": { Args: { "p_date": string,"p_from"?: string,"p_to"?: string }; Returns: string[] },"save_package": { Args: { "p_salon_id": string,"p_name": string,"p_description": string,"p_price": number,"p_service_ids": string[],"p_id"?: string }; Returns: string },"create_package_booking": { Args: { "p_package_id": string,"p_staff_id": string,"p_starts_at": string }; Returns: string },"get_free_days": { Args: { "p_salon_id": string,"p_service_ids": string[],"p_from": string,"p_days": number,"p_staff_id"?: string }; Returns: { "day": string; "free": number }[] },"client_move_booking": { Args: { "p_booking_id": string; "p_starts_at": string }; Returns: undefined },"delete_my_account": { Args: never; Returns: undefined },"remove_staff": { Args: { "p_staff_id": string }; Returns: undefined },"set_booking_photos": { Args: { "p_booking_id": string,"p_paths": string[] }; Returns: undefined },"set_booking_note": { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined },"create_review": { Args: { "p_booking_id": string,"p_rating": number,"p_comment"?: string }; Returns: string },"create_salon":
+"salons_with_free_time": { Args: { "p_date": string,"p_from"?: string,"p_to"?: string }; Returns: string[] },"save_package": { Args: { "p_salon_id": string,"p_name": string,"p_description": string,"p_price": number,"p_service_ids": string[],"p_id"?: string }; Returns: string },"create_package_booking": { Args: { "p_package_id": string,"p_staff_id": string,"p_starts_at": string }; Returns: string },"get_free_days": { Args: { "p_salon_id": string,"p_service_ids": string[],"p_from": string,"p_days": number,"p_staff_id"?: string }; Returns: { "day": string; "free": number }[] },"client_move_booking": { Args: { "p_booking_id": string; "p_starts_at": string }; Returns: undefined },"delete_my_account": { Args: never; Returns: undefined },"remove_staff": { Args: { "p_staff_id": string }; Returns: undefined },"set_my_avatar": { Args: { "p_path": string | null }; Returns: undefined },"booking_avatars": { Args: { "p_booking_ids": string[] }; Returns: { "booking_id": string; "path": string }[] },"set_booking_photos": { Args: { "p_booking_id": string,"p_paths": string[] }; Returns: undefined },"set_booking_note": { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined },"create_review": { Args: { "p_booking_id": string,"p_rating": number,"p_comment"?: string }; Returns: string },"create_salon":
 { Args: { "p_address": string,"p_city": string,"p_name": string,"p_phone": string }; Returns: string
                            },
 "get_available_slots":

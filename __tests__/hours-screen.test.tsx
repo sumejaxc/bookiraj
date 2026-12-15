@@ -7,6 +7,9 @@ import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
 
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
+jest.mock('expo-router', () => ({
+  useNavigation: () => ({ addListener: () => () => {} }),
+}));
 jest.mock('../src/api/salonAdmin', () => ({ saveWorkingHours: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../src/features/mode/useMode', () => ({ useMode: () => ({ salonId: 's1' }) }));
 jest.mock('../src/features/setup/useSalonRole', () => ({

@@ -33,13 +33,13 @@ export function Chip({ label, on, onPress, raised }: { label: string; on: boolea
 }
 
 // Without a photo, each salon or person keeps one of these colours.
-const TINTS = ['#4e2a6e', '#1f6f6b', '#9c3f5f', '#8a5a14', '#35508f'];
-const tint = (name: string) => TINTS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
+export const TINTS = ['#4e2a6e', '#1f6f6b', '#9c3f5f', '#8a5a14', '#35508f'];
+export const tintFor = (name: string) => TINTS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
 
 // A photo, or the name's first letter when there is none.
-export function Photo({ uri, name, style }: { uri: string | null; name: string; style: StyleProp<ViewStyle> }) {
+export function Photo({ uri, name, style, color }: { uri: string | null; name: string; style: StyleProp<ViewStyle>; color?: string }) {
   return (
-    <View style={[s.photo, !uri && { backgroundColor: tint(name) }, style]}>
+    <View style={[s.photo, !uri && { backgroundColor: color ?? tintFor(name) }, style]}>
       {uri ? (
         <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
       ) : (

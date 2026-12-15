@@ -64,7 +64,11 @@
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "settings": "Settings"
+    "settings": "Settings",
+    "photoTitle": "Your photo",
+    "photoBody": "Salons you book with see this photo on your reservation.",
+    "photoChange": "Change photo",
+    "photoRemove": "Remove photo"
   },
   "tabs": {
     "salons": "Salons",
@@ -88,7 +92,7 @@
     "cancelCutoffHours": "Cancellation cut-off (hours)",
     "create": "Create salon",
     "save": "Save",
-    "saved": "Saved.",
+    "saved": "Saved",
     "required": "Please fill in the required fields.",
     "profile": "Salon profile",
     "services": "Services",
@@ -154,7 +158,21 @@
     "salonPhotos": "Salon photos",
     "removeStaff": "Remove worker",
     "removeStaffTitle": "Remove {{name}}?",
-    "removeStaffBody": "They can't be booked any more. Past appointments and reviews stay."
+    "removeStaffBody": "They can't be booked any more. Past appointments and reviews stay.",
+    "unsaved": "Unsaved changes",
+    "allSaved": "Everything is saved",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Changes you have not saved will be lost.",
+    "stay": "Stay",
+    "leave": "Leave",
+    "workTitle": "Their work",
+    "workHint": "Pictures of their work that clients see on the worker page.",
+    "changePhoto": "Change photo",
+    "worker": "Worker",
+    "salonPhotosHint": "The first photo is the cover in search and on the map.",
+    "cover": "Cover"
   },
   "salons": {
     "empty": "No salons found.",
@@ -303,7 +321,23 @@
     "visitNumber": "Visit number {{n}}",
     "newClient": "new",
     "pastVisits": "Earlier appointments",
-    "countNew": "Appointments: {{total}}, new clients: {{fresh}}"
+    "countNew": "Appointments: {{total}}, new clients: {{fresh}}",
+    "moveShort": "Move",
+    "cancelShort": "Cancel",
+    "bookedVia": "Booked",
+    "totalLabel": "Total",
+    "callShort": "Call",
+    "nextUp": "Next at {{time}}, {{name}}",
+    "noneToday": "No bookings this day.",
+    "days": "days",
+    "now": "Now",
+    "free": "Free",
+    "noneHint": "When someone books, it shows up here.",
+    "listView": "List",
+    "gridView": "Grid",
+    "everyone": "Everyone",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
   },
   "reviews": {
     "title": "Reviews",
@@ -482,5 +516,35 @@
     "yours": "Your salons",
     "browse": "What are you looking for?",
     "more": "More offers"
+  },
+  "crop": {
+    "title": "Adjust photo",
+    "cancel": "Cancel",
+    "use": "Use photo",
+    "hint": "Drag to move, pinch to zoom.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "reset": "Reset"
+  },
+  "timeOff": {
+    "title": "Time off",
+    "none": "No time off planned.",
+    "add": "Add time off",
+    "save": "Save time off",
+    "vacation": "Vacation",
+    "sick": "Sick leave",
+    "break": "Break",
+    "other": "Other",
+    "allDay": "All day",
+    "someHours": "Part of the day",
+    "from": "From",
+    "to": "To",
+    "fromTime": "From time",
+    "toTime": "To time",
+    "note": "Note (optional)",
+    "invalid": "The end must be after the start.",
+    "remove": "Remove",
+    "removeTitle": "Remove time off?",
+    "off": "Away"
   }
 }

@@ -16,6 +16,8 @@ import { Menu, MenuRow } from '../../../src/components/Panel';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { LogoMark } from '../../../src/components/Logo';
 import { Button, Chip, Photo } from '../../../src/components/ui';
+import { changeMyAvatar, myAvatarUrl, removeMyAvatar } from '../../../src/api/avatar';
+import { usePhotoCropper } from '../../../src/components/PhotoCropper';
 import { colors, radius, setScheme, space, themed, type, useScheme, type Scheme } from '../../../src/lib/theme';
 
 export default function Profile() {
@@ -27,7 +29,29 @@ export default function Profile() {
   const { mode, canUseSalon, salons, salonId, setMode } = useMode();
   const uid = session?.user.id;
   const profile = useQuery({ queryKey: ['profile', uid], queryFn: () => getProfile(uid!), enabled: !!uid });
+  const cropper = usePhotoCropper();
+  const avatar = useQuery({ queryKey: ['avatar', uid], queryFn: () => myAvatarUrl(uid!), enabled: !!uid, staleTime: 30 * 60 * 1000 });
   const email = session?.user.email ?? '';
+
+  // Salons you book with see this picture on your reservation.
+  async function changeAvatar() {
+    if (!uid) return;
+    try {
+      const uri = await cropper.pick({ aspect: 1, round: true });
+      if (!uri) return;
+      await changeMyAvatar(uid, uri);
+      await queryClient.invalidateQueries({ queryKey: ['avatar', uid] });
+    } catch (e) {
+      Alert.alert(t(`errors.${rpcErrorKey(e)}`));
+    }
+  }
+  function avatarMenu() {
+    Alert.alert(t('profile.photoTitle'), t('profile.photoBody'), [
+      { text: t('profile.photoChange'), onPress: changeAvatar },
+      ...(avatar.data ? [{ text: t('profile.photoRemove'), style: 'destructive' as const, onPress: async () => { await removeMyAvatar(uid!); await queryClient.invalidateQueries({ queryKey: ['avatar', uid] }); } }] : []),
+      { text: t('bookings.cancelNo'), style: 'cancel' as const },
+    ]);
+  }
   const name = profile.data?.full_name || email;
 
   const [picking, setPicking] = useState<'language' | 'theme' | null>(null);
@@ -75,7 +99,10 @@ export default function Profile() {
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={s.fill} contentContainerStyle={[s.screen, { paddingBottom: space.xxl + tabSpace }]}>
       {session ? (
         <View style={s.header}>
-          <Photo uri={null} name={name || '?'} style={s.avatar} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('profile.photoChange')} onPress={avatar.data ? avatarMenu : changeAvatar}>
+            <Photo uri={avatar.data ?? null} name={name || '?'} style={s.avatar} />
+            <View style={s.camera}><Text style={s.cameraText}>＋</Text></View>
+          </Pressable>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={s.name} numberOfLines={2}>{name}</Text>
             {name !== email ? <Text style={s.contact} numberOfLines={1}>{email}</Text> : null}
@@ -145,6 +172,7 @@ export default function Profile() {
           <Option key={x} label={t(`profile.${x}`)} on={scheme === x} onPress={() => chooseTheme(x)} />
         ))}
       </Sheet>
+      {cropper.element}
     </ScrollView>
   );
 }
@@ -154,6 +182,8 @@ const s = themed(() => StyleSheet.create({
   screen: { padding: space.lg, gap: space.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: colors.brand, borderRadius: 28, padding: space.xl },
   avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: colors.accent },
+  camera: { position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.page },
+  cameraText: { fontSize: 16, fontWeight: '800', color: colors.onAccent, lineHeight: 18 },
   name: { ...type.title, fontSize: 24, color: colors.onBrand },
   contact: { fontSize: 14, color: colors.onBrand, opacity: 0.8 },
   signedOut: { gap: space.md, backgroundColor: colors.background, borderRadius: 28, padding: space.xl },

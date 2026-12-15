@@ -64,7 +64,11 @@
     "theme": "Tema",
     "light": "Svijetla",
     "dark": "Tamna",
-    "settings": "Postavke"
+    "settings": "Postavke",
+    "photoTitle": "Vaša slika",
+    "photoBody": "Saloni u kojima rezervišete vide ovu sliku uz vašu rezervaciju.",
+    "photoChange": "Promijeni sliku",
+    "photoRemove": "Ukloni sliku"
   },
   "tabs": {
     "salons": "Saloni",
@@ -88,7 +92,7 @@
     "cancelCutoffHours": "Rok za otkazivanje (sati)",
     "create": "Kreiraj salon",
     "save": "Sačuvaj",
-    "saved": "Sačuvano.",
+    "saved": "Sačuvano",
     "required": "Popunite obavezna polja.",
     "profile": "Profil salona",
     "services": "Usluge",
@@ -154,7 +158,21 @@
     "salonPhotos": "Fotografije salona",
     "removeStaff": "Ukloni radnika",
     "removeStaffTitle": "Ukloniti radnika {{name}}?",
-    "removeStaffBody": "Više se neće moći rezervisati. Prošli termini i recenzije ostaju."
+    "removeStaffBody": "Više se neće moći rezervisati. Prošli termini i recenzije ostaju.",
+    "unsaved": "Nesačuvane izmjene",
+    "allSaved": "Sve je sačuvano",
+    "saving": "Čuvam…",
+    "discard": "Odbaci",
+    "leaveTitle": "Napustiti bez čuvanja?",
+    "leaveBody": "Izmjene koje niste sačuvali bit će izgubljene.",
+    "stay": "Ostani",
+    "leave": "Napusti",
+    "workTitle": "Radovi",
+    "workHint": "Slike frizura i radova koje klijenti vide na stranici radnika.",
+    "changePhoto": "Promijeni sliku",
+    "worker": "Radnik",
+    "salonPhotosHint": "Prva slika je naslovna u pretrazi i na mapi.",
+    "cover": "Naslovna"
   },
   "salons": {
     "empty": "Nema pronađenih salona.",
@@ -303,7 +321,23 @@
     "visitNumber": "{{n}}. dolazak",
     "newClient": "novi",
     "pastVisits": "Prethodni termini",
-    "countNew": "Termina: {{total}}, novih klijenata: {{fresh}}"
+    "countNew": "Termina: {{total}}, novih klijenata: {{fresh}}",
+    "moveShort": "Pomjeri",
+    "cancelShort": "Otkaži",
+    "bookedVia": "Rezervisano",
+    "totalLabel": "Ukupno",
+    "callShort": "Nazovi",
+    "nextUp": "Sljedeći u {{time}}, {{name}}",
+    "noneToday": "Nema termina za ovaj dan.",
+    "days": "dana",
+    "now": "Sada",
+    "free": "Slobodno",
+    "noneHint": "Kad neko rezerviše, termin će se pojaviti ovdje.",
+    "listView": "Lista",
+    "gridView": "Mreža",
+    "everyone": "Svi",
+    "prevMonth": "Prethodni mjesec",
+    "nextMonth": "Sljedeći mjesec"
   },
   "reviews": {
     "title": "Recenzije",
@@ -482,5 +516,35 @@
     "yours": "Vaši saloni",
     "browse": "Šta tražite?",
     "more": "Još ponuda"
+  },
+  "crop": {
+    "title": "Namjestite sliku",
+    "cancel": "Odustani",
+    "use": "Koristi",
+    "hint": "Povucite da pomjerite, uštipnite da zumirate.",
+    "zoomIn": "Zumiraj",
+    "zoomOut": "Odzumiraj",
+    "reset": "Vrati"
+  },
+  "timeOff": {
+    "title": "Odsustvo",
+    "none": "Nema planiranog odsustva.",
+    "add": "Dodaj odsustvo",
+    "save": "Sačuvaj odsustvo",
+    "vacation": "Godišnji odmor",
+    "sick": "Bolovanje",
+    "break": "Pauza",
+    "other": "Drugo",
+    "allDay": "Cijeli dan",
+    "someHours": "Samo dio dana",
+    "from": "Od",
+    "to": "Do",
+    "fromTime": "Od sati",
+    "toTime": "Do sati",
+    "note": "Napomena (nije obavezno)",
+    "invalid": "Kraj mora biti poslije početka.",
+    "remove": "Ukloni",
+    "removeTitle": "Ukloniti odsustvo?",
+    "off": "Odsutan"
   }
 }

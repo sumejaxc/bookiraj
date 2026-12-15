@@ -20,5 +20,5 @@ beforeAll(() => initI18n('en'));
 // screens must start below it (seen on a real iPhone).
 test('the setup stack header is opaque for every screen', async () => {
   await render(<SetupLayout />);
-  expect(mockScreenOptions).toEqual({ headerTransparent: false, headerStyle: { backgroundColor: colors.page } });
+  expect(mockScreenOptions).toEqual({ headerTransparent: false, headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.page } });
 });

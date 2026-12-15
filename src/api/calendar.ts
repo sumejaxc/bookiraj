@@ -1,3 +1,4 @@
+import { bookingAvatarUrls } from './avatar';
 import { supabase } from '../lib/supabase';
 import { shiftDate, zonedIso } from '../lib/time';
 
@@ -16,7 +17,12 @@ export type CalendarBooking = {
   status: 'confirmed' | 'cancelled';
   note?: string | null;
   photos?: string[];
+  // Each service at the price it had when booked, and what the visit comes to.
+  lines?: { name: string; price: number }[];
+  total?: number;
   clientId?: string;
+  // The client's own picture, when they have set one.
+  clientPhotoUrl?: string;
   // Which of this client's appointments here this is: 1 for a new client.
   visit?: number;
 };
@@ -24,7 +30,7 @@ export type CalendarBooking = {
 export type Visit = { startsAt: string; price: number; services: string[]; staffName: string };
 
 const SELECT =
-  'id, staff_id, salon_client_id, starts_at, ends_at, note, photos, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
+  'id, staff_id, salon_client_id, starts_at, ends_at, note, photos, source, status, total_price, salon_clients(full_name, phone), booking_services(position, service_id, price, services(name)), booking_busy(period)';
 
 type Row = {
   id: string;
@@ -36,8 +42,9 @@ type Row = {
   photos?: string[] | null;
   source: string;
   status: string;
+  total_price?: number | null;
   salon_clients: { full_name: string; phone: string } | null;
-  booking_services: { position: number; service_id: string; services: { name: string } | null }[] | null;
+  booking_services: { position: number; service_id: string; price?: number | null; services: { name: string } | null }[] | null;
   booking_busy: { period: string }[] | null;
 };
 
@@ -74,11 +81,23 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     status: r.status === 'cancelled' ? 'cancelled' : 'confirmed',
     note: r.note,
     photos: r.photos ?? [],
+    lines: lines.map((l) => ({ name: one(l.services)?.name ?? '', price: Number(l.price ?? 0) })),
+    total: r.total_price == null ? undefined : Number(r.total_price),
     clientId: r.salon_client_id,
   };
 }
 
 // Bookings of a salon starting on a Sarajevo date ('YYYY-MM-DD'). Members only (RLS).
+// The pictures are a nicety: without them the calendar still shows.
+async function withAvatars(list: CalendarBooking[]): Promise<CalendarBooking[]> {
+  try {
+    const urls = await bookingAvatarUrls(list.filter((b) => b.source === 'app').map((b) => b.id));
+    return list.map((b) => (urls.has(b.id) ? { ...b, clientPhotoUrl: urls.get(b.id) } : b));
+  } catch {
+    return list;
+  }
+}
+
 export async function dayBookings(salonId: string, date: string): Promise<CalendarBooking[]> {
   const { data, error } = await supabase
     .from('bookings')
@@ -88,7 +107,7 @@ export async function dayBookings(salonId: string, date: string): Promise<Calend
     .lt('starts_at', zonedIso(shiftDate(date, 1), '00:00'))
     .order('starts_at');
   if (error) throw error;
-  const day = ((data ?? []) as unknown as Row[]).map(toCalendarBooking);
+  const day = await withAvatars(((data ?? []) as unknown as Row[]).map(toCalendarBooking));
   const ids = [...new Set(day.flatMap((b) => (b.clientId ? [b.clientId] : [])))];
   if (!ids.length) return day;
   const history = await supabase
@@ -142,7 +161,7 @@ export async function earlierVisits(salonId: string, clientId: string, startsAt:
 export async function calendarBooking(id: string): Promise<CalendarBooking> {
   const { data, error } = await supabase.from('bookings').select(SELECT).eq('id', id).single();
   if (error) throw error;
-  return toCalendarBooking(data as unknown as Row);
+  return (await withAvatars([toCalendarBooking(data as unknown as Row)]))[0];
 }
 
 export async function createManualBooking(a: {

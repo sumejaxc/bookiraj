@@ -9,14 +9,14 @@ export default function SetupLayout() {
     // On iOS 26 (Liquid Glass) the native header is transparent by default and
     // screens start underneath it. An opaque header keeps every setup screen's
     // content below it, including screens added later.
-    <Stack screenOptions={{ headerTransparent: false, headerStyle: { backgroundColor: colors.page } }}>
+    <Stack screenOptions={{ headerTransparent: false, headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.page } }}>
       <Stack.Screen name="index" options={{ title: t('setup.title') }} />
       <Stack.Screen name="profile" options={{ title: t('setup.profile') }} />
       <Stack.Screen name="services" options={{ title: t('setup.services') }} />
       <Stack.Screen name="packages" options={{ title: t('setup.packages') }} />
       <Stack.Screen name="staff" options={{ title: t('setup.staff') }} />
       <Stack.Screen name="hours" options={{ title: t('setup.hours') }} />
-      <Stack.Screen name="photos" options={{ title: t('setup.photos') }} />
+      <Stack.Screen name="worker" options={{ title: t('setup.worker') }} />
     </Stack>
   );
 }

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayBookings } from '../../src/api/calendar';
+import { dayTimeOff } from '../../src/api/timeOff';
 import { getSalon } from '../../src/api/salons';
 import { Button } from '../../src/components/ui';
 import { DayView, WeekStrip } from '../../src/features/calendar/DayView';
@@ -31,29 +32,24 @@ export default function Calendar() {
     refetchInterval: 60_000,
   });
 
+  const offQ = useQuery({ queryKey: ['calendar-off', salonId, date], queryFn: () => dayTimeOff(salonId!, date), enabled: !!salonId, refetchInterval: 60_000 });
+
   const { refetch: refetchSalon } = salonQ;
   const { refetch: refetchDay } = dayQ;
+  const { refetch: refetchOff } = offQ;
   useFocusEffect(
     useCallback(() => {
       if (!salonId) return;
       refetchSalon();
       refetchDay();
-    }, [salonId, refetchSalon, refetchDay]),
+      refetchOff();
+    }, [salonId, refetchSalon, refetchDay, refetchOff]),
   );
 
   const nonce = () => String(Date.now());
   const staff = salonQ.data?.staff ?? [];
-  const booked = (dayQ.data ?? []).filter((b) => b.status === 'confirmed');
-  const fresh = booked.filter((b) => b.visit === 1).length;
-
   return (
-    <View style={[s.screen, { paddingTop: insets.top + space.sm }]}>
-      <View style={s.top}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.title} numberOfLines={1}>{salonQ.data?.name ?? t('tabs.calendar')}</Text>
-          {dayQ.data ? <Text style={type.muted}>{fresh ? t('calendar.countNew', { total: booked.length, fresh }) : t('calendar.count', { total: booked.length })}</Text> : null}
-        </View>
-      </View>
+    <View style={[s.screen, { paddingTop: insets.top }]}>
       <WeekStrip date={date} onChange={setDate} />
       {salonQ.isError || dayQ.isError ? <Text style={s.error}>{t('setup.loadFailed')}</Text> : null}
       {salonQ.data && staff.length === 0 ? (
@@ -62,18 +58,20 @@ export default function Calendar() {
           <Button label={t('setup.addStaff')} onPress={() => router.push('/(salon)/setup/staff')} />
         </View>
       ) : (
-        <View style={s.day}>
-          <DayView
-            date={date}
-            bookings={dayQ.data ?? []}
-            staff={staff}
-            bottomSpace={tabSpace + 72}
-            onPressEmpty={(staffId, time) =>
-              router.push({ pathname: '/(salon)/booking/new', params: { date, time, staffId, at: nonce() } })
-            }
-            onPressBooking={(id) => router.push({ pathname: '/(salon)/booking/[id]', params: { id, at: nonce() } })}
-          />
-        </View>
+        <>
+          <View style={s.day}>
+            <DayView
+              date={date}
+              bookings={dayQ.data ?? []}
+              staff={staff}
+              bottomSpace={tabSpace + 96}
+              timeOff={offQ.data ?? []}
+              onPressOff={(staffId) => router.push(`/(salon)/setup/worker?id=${staffId}` as Href)}
+              onPressEmpty={(staffId, time) => router.push({ pathname: '/(salon)/booking/new', params: { date, time, staffId, at: nonce() } })}
+              onPressBooking={(id) => router.push({ pathname: '/(salon)/booking/[id]', params: { id, at: nonce() } })}
+            />
+          </View>
+        </>
       )}
       <Pressable
         accessibilityRole="button"
@@ -87,9 +85,8 @@ export default function Calendar() {
 }
 
 const s = themed(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.page, gap: space.md },
-  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg },
-  day: { flex: 1, backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', paddingTop: space.sm },
+  screen: { flex: 1, backgroundColor: colors.background, gap: space.sm },
+  day: { flex: 1 },
   empty: { padding: space.xl, gap: space.md },
   emptyText: { ...type.body, textAlign: 'center' },
   error: { ...type.strong, color: colors.danger, paddingHorizontal: space.lg },

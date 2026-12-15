@@ -3,14 +3,22 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { Alert } from 'react-native';
 
-import Staff from '../app/(salon)/setup/staff';
+import Worker from '../app/(salon)/setup/worker';
 import { removeStaff, saveStaff } from '../src/api/salonAdmin';
 import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
 
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-image-picker', () => ({}));
-jest.mock('../src/api/salonAdmin', () => ({ saveStaff: jest.fn().mockResolvedValue('new'), removeStaff: jest.fn() }));
+let mockParams: { id?: string } = {};
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockParams,
+  useRouter: () => ({ back: mockBack }),
+  useNavigation: () => ({ addListener: () => () => {} }),
+}));
+jest.mock('../src/features/setup/TimeOffPanel', () => ({ TimeOffPanel: () => null }));
+jest.mock('../src/api/salonAdmin', () => ({ saveStaff: jest.fn().mockResolvedValue('new'), removeStaff: jest.fn(), addStaffPhoto: jest.fn(), removeStaffPhoto: jest.fn(), photoUrl: (p: string) => p }));
 jest.mock('../src/features/mode/useMode', () => ({ useMode: () => ({ salonId: 's1' }) }));
 jest.mock('../src/features/setup/useSalonRole', () => ({
   useSalonStaff: () => ({ data: [{ id: 'st1', display_name: 'Amra', photo_path: null }] }),
@@ -26,22 +34,26 @@ jest.mock('../src/features/setup/queries', () => ({
 }));
 
 beforeAll(() => initI18n('en'));
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
 
 const wrap = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Staff />
+      <Worker />
     </QueryClientProvider>,
   );
 
 test('a new hairdresser is saved with exactly the picked services', async () => {
+  mockParams = { id: 'new' };
   await wrap();
   await fireEvent.changeText(screen.getByPlaceholderText(en.setup.staffName), 'Lejla');
   await fireEvent.press(screen.getByText('Cut'));
   await fireEvent.press(screen.getByText('Colour'));
   await fireEvent.press(screen.getByText('Colour')); // untick again
-  await fireEvent.press(screen.getByText(en.setup.addStaff));
+  await fireEvent.press(screen.getByRole('button', { name: en.setup.save }));
   await waitFor(() =>
     expect(saveStaff).toHaveBeenCalledWith(
       expect.objectContaining({ salonId: 's1', displayName: 'Lejla', serviceIds: ['sv1'] }),
@@ -50,10 +62,10 @@ test('a new hairdresser is saved with exactly the picked services', async () => 
 });
 
 test('editing an existing hairdresser starts from their current services', async () => {
+  mockParams = { id: 'st1' };
   await wrap();
-  await fireEvent.press(screen.getByText('Amra'));
   await fireEvent.press(screen.getByText('Cut'));
-  await fireEvent.press(screen.getByText(en.setup.save));
+  await fireEvent.press(screen.getByRole('button', { name: en.setup.save }));
   await waitFor(() =>
     expect(saveStaff).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'st1', displayName: 'Amra', serviceIds: ['sv2', 'sv1'] }),
@@ -64,8 +76,8 @@ test('editing an existing hairdresser starts from their current services', async
 test('a worker is removed only after confirming, and a refusal says why', async () => {
   const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   (removeStaff as jest.Mock).mockRejectedValue({ message: 'staff_has_bookings' });
+  mockParams = { id: 'st1' };
   await wrap();
-  await fireEvent.press(screen.getByText('Amra'));
   await fireEvent.press(screen.getByText(en.setup.removeStaff));
   expect(removeStaff).not.toHaveBeenCalled();
   ask.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();

@@ -23,6 +23,8 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
   const active = Math.max(0, routes.findIndex((r) => r.key === state.routes[state.index].key));
   const slot = width ? (width - PAD * 2) / routes.length : 0;
   const x = useRef(new Animated.Value(0)).current;
+  // The bubble stretches as it travels, then pulls back into shape, like a drop of liquid.
+  const stretch = useRef(new Animated.Value(1)).current;
 
   // The tab under the finger while the bar is held.
   const [held, setHeld] = useState<number | null>(null);
@@ -31,9 +33,15 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
     if (!slot || held !== null) return;
     AccessibilityInfo.isReduceMotionEnabled().then((still) => {
       if (still) x.setValue(active * slot);
-      else Animated.spring(x, { toValue: active * slot, useNativeDriver: true, speed: 16, bounciness: 9 }).start();
+      else {
+        Animated.spring(x, { toValue: active * slot, useNativeDriver: true, speed: 14, bounciness: 12 }).start();
+        Animated.sequence([
+          Animated.timing(stretch, { toValue: 1.32, duration: 110, useNativeDriver: true }),
+          Animated.spring(stretch, { toValue: 1, useNativeDriver: true, speed: 10, bounciness: 16 }),
+        ]).start();
+      }
     });
-  }, [active, slot, x, held]);
+  }, [active, slot, x, held, stretch]);
 
   function select(i: number) {
     const route = routes[i];
@@ -82,7 +90,11 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
     <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(insets.bottom, 12) }]}>
       <View {...drag.panHandlers}>
       <Bar {...frost} style={[s.bar, !glass && s.solid]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {slot ? <Animated.View style={[s.bubble, { width: slot, transform: [{ translateX: x }, { scale: held === null ? 1 : 1.08 }] }]} /> : null}
+        {slot ? (
+          <Animated.View style={[s.bubble, !glass && (scheme === 'dark' ? s.lensDark : s.lens), { width: slot, transform: [{ translateX: x }, { scaleX: stretch }, { scaleY: stretch.interpolate({ inputRange: [1, 1.32], outputRange: [held === null ? 1 : 1.08, 0.9] }) }, { scale: held === null ? 1 : 1.08 }] }]}>
+            {glass ? <GlassView isInteractive style={s.fill} /> : null}
+          </Animated.View>
+        ) : null}
         {routes.map((route, i) => {
           const { options } = descriptors[route.key];
           const on = i === active;
@@ -110,8 +122,12 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
 const s = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: space.lg, right: space.lg },
   bar: { flexDirection: 'row', height: TAB_BAR_HEIGHT, padding: PAD, borderRadius: radius.pill },
-  solid: { overflow: 'hidden', backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassEdge, boxShadow: '0 10px 30px rgba(33, 26, 41, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.2)' },
-  bubble: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill, backgroundColor: colors.tint },
+  solid: { overflow: 'hidden', backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassEdge, boxShadow: '0 10px 30px rgba(33, 26, 41, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.75), inset 0 -1px 1px rgba(255, 255, 255, 0.25), inset 0 0 18px rgba(255, 255, 255, 0.18)' },
+  bubble: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill, overflow: 'hidden' },
+  fill: { flex: 1 },
+  // The lens under the current tab: lighter than the bar, with a bright rim and a soft drop.
+  lens: { backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: '0 3px 10px rgba(40, 24, 60, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 2px rgba(78, 42, 110, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.5)' },
+  lensDark: { backgroundColor: 'rgba(255, 255, 255, 0.16)', boxShadow: '0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12)' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11, fontWeight: '700' },
 }));

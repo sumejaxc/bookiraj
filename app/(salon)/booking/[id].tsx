@@ -10,7 +10,9 @@ import { calendarBooking, dayBookings, earlierVisits, moveBooking } from '../../
 import { getSalon } from '../../../src/api/salons';
 import { Panel } from '../../../src/components/Panel';
 import { ScreenHeader } from '../../../src/components/ScreenHeader';
-import { Button } from '../../../src/components/ui';
+import { Button, Photo } from '../../../src/components/ui';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { Pressable } from 'react-native';
 import { SlotGrid } from '../../../src/features/booking/SlotGridView';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
 import { WeekStrip } from '../../../src/features/calendar/DayView';
@@ -21,7 +23,7 @@ import { formatKm } from '../../../src/lib/format';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { colors, fonts, space, themed, type } from '../../../src/lib/theme';
 import { BookingPhotos } from '../../../src/features/booking/Photos';
-import { localDate, localDateLabel, localTime } from '../../../src/lib/time';
+import { dateParts, localDate, localDateLabel, localTime } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each open starts fresh even on a still-mounted hidden tab.
 type Params = { id: string; at?: string };
@@ -125,31 +127,69 @@ function Detail({ id }: { id: string }) {
       {header}
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space.xl }]}>
         <View style={s.when}>
+          <View style={s.who}>
+            <Photo uri={b.clientPhotoUrl ?? null} name={b.clientName || '?'} style={s.avatar} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.client} numberOfLines={1}>{b.clientName}</Text>
+              {b.clientPhone ? <Text style={s.phone}>{b.clientPhone}</Text> : null}
+            </View>
+            {!confirmed ? <Text style={s.cancelled}>{t('bookings.cancelled')}</Text> : null}
+          </View>
           <Text style={s.clock}>{localTime(b.startsAt)}</Text>
-          <Text style={s.date}>{`${localDateLabel(b.startsAt)}, ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
-          <Text style={s.client}>{b.clientName}</Text>
+          <Text style={s.date}>{`${t(`setup.weekday${dateParts(localDate(b.startsAt)).weekday}`)}, ${localDateLabel(b.startsAt)} · ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
           {confirmed && pastQ.data ? <VisitCard visit={pastQ.data.total + 1} /> : null}
         </View>
 
-        {!confirmed ? <Text style={s.error}>{t('bookings.cancelled')}</Text> : null}
         {error ? <Text style={s.error}>{error}</Text> : null}
 
         {!moveDate ? (
           <>
-            <Panel>
-              {line(t('calendar.phone'), b.clientPhone)}
-              {b.clientPhone ? <Button label={t('calendar.call')} variant="soft" onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} /> : null}
-              {line(t('booking.staff'), staffName(b.staffId))}
-              {line(t('booking.servicesLabel'), b.services.join(', '))}
-              <Text style={type.muted}>{t(b.source === 'app' ? 'calendar.sourceApp' : 'calendar.sourceManual')}</Text>
+            <View style={s.actions}>
+              <Action icon={{ ios: 'phone.fill', android: 'call', web: 'call' }} label={t('calendar.callShort')} disabled={!b.clientPhone} onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} />
+              {confirmed ? <Action icon={{ ios: 'calendar.badge.clock', android: 'edit_calendar', web: 'edit_calendar' }} label={t('calendar.moveShort')} disabled={busy} onPress={() => { setError(null); setMoveDate(localDate(b.startsAt)); }} /> : null}
+              {confirmed ? <Action danger icon={{ ios: 'xmark', android: 'close', web: 'close' }} label={t('calendar.cancelShort')} disabled={busy} onPress={askCancel} /> : null}
+            </View>
+
+            <Panel title={t('booking.servicesLabel')}>
+              {(b.lines ?? []).map((l, i) => (
+                <View key={`${l.name}-${i}`} style={s.line}>
+                  <Text style={[type.body, { flex: 1 }]}>{l.name}</Text>
+                  <Text style={type.strong}>{formatKm(l.price)}</Text>
+                </View>
+              ))}
+              {b.total != null ? (
+                <View style={[s.line, s.totalRow]}>
+                  <Text style={type.heading}>{t('calendar.totalLabel')}</Text>
+                  <Text style={s.total}>{formatKm(b.total)}</Text>
+                </View>
+              ) : null}
             </Panel>
+
+            <Panel>
+              <View style={s.line}>
+                <Text style={type.muted}>{t('booking.staff')}</Text>
+                <View style={s.person}>
+                  <Photo uri={salon.staff.find((m) => m.id === b.staffId)?.photoUrl ?? null} name={staffName(b.staffId)} style={s.face} />
+                  <Text style={s.value}>{staffName(b.staffId)}</Text>
+                </View>
+              </View>
+              <View style={s.line}>
+                <Text style={type.muted}>{t('calendar.bookedVia')}</Text>
+                <Text style={s.value}>{t(b.source === 'app' ? 'calendar.sourceApp' : 'calendar.sourceManual')}</Text>
+              </View>
+            </Panel>
+
             {b.note ? (
               <View style={s.note}>
                 <Text style={s.noteTitle}>{t('calendar.clientNote')}</Text>
                 <Text style={s.noteText}>{b.note}</Text>
               </View>
             ) : null}
-            {b.photos?.length ? <BookingPhotos paths={b.photos} /> : null}
+            {b.photos?.length ? (
+              <Panel title={t('booking.photos')}>
+                <BookingPhotos paths={b.photos} />
+              </Panel>
+            ) : null}
             {past.length ? (
               <Panel>
                 <Text style={type.heading}>{t('calendar.pastVisits')}</Text>
@@ -163,12 +203,6 @@ function Detail({ id }: { id: string }) {
                   </View>
                 ))}
               </Panel>
-            ) : null}
-            {confirmed ? (
-              <>
-                <Button label={t('calendar.move')} disabled={busy} onPress={() => { setError(null); setMoveDate(localDate(b.startsAt)); }} />
-                <Button label={t('calendar.cancel')} variant="danger" disabled={busy} onPress={askCancel} />
-              </>
             ) : null}
           </>
         ) : null}
@@ -203,6 +237,18 @@ function Detail({ id }: { id: string }) {
   );
 }
 
+// A round action under the card: call, move, cancel.
+function Action({ icon, label, onPress, disabled, danger }: { icon: SymbolViewProps['name']; label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[s.action, disabled && { opacity: 0.4 }]}>
+      <View style={[s.actionIcon, danger && s.actionDanger]}>
+        <SymbolView name={icon} size={22} tintColor={danger ? colors.danger : colors.primary} />
+      </View>
+      <Text style={[s.actionLabel, danger && { color: colors.danger }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const s = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
   content: { padding: space.lg, gap: space.md },
@@ -210,7 +256,20 @@ const s = themed(() => StyleSheet.create({
   when: { backgroundColor: colors.brand, borderRadius: 28, padding: space.xl },
   clock: { fontFamily: fonts.display, fontSize: 56, lineHeight: 64, color: colors.onBrand },
   date: { fontSize: 15, color: colors.onBrand, opacity: 0.8 },
-  client: { fontSize: 22, fontWeight: '800', color: colors.onBrand, marginTop: space.md },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
+  avatar: { width: 52, height: 52, borderRadius: 26 },
+  client: { fontSize: 22, fontWeight: '800', color: colors.onBrand },
+  phone: { fontSize: 15, color: colors.onBrand, opacity: 0.8 },
+  cancelled: { overflow: 'hidden', backgroundColor: colors.danger, color: '#fff', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '800' },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.background, borderRadius: 24, paddingVertical: space.md },
+  action: { alignItems: 'center', gap: 6, minWidth: 84 },
+  actionIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
+  actionDanger: { backgroundColor: 'rgba(179, 38, 30, 0.12)' },
+  actionLabel: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  totalRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: space.md, alignItems: 'center' },
+  total: { fontFamily: fonts.display, fontSize: 24, color: colors.text },
+  person: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  face: { width: 30, height: 30, borderRadius: 15 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
   value: { ...type.strong, flex: 1, textAlign: 'right' },
   note: { backgroundColor: colors.accent, borderRadius: 18, padding: space.lg, gap: space.xs },
