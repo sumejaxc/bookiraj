@@ -21,10 +21,10 @@ insert into public.staff_services (staff_id, service_id) values (:'amra'::uuid, 
 
 -- --------------------------------------------------------- permissions
 select ok(has_function_privilege('anon',
-  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz)', 'execute'),
+  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz, uuid)', 'execute'),
   'anon can execute get_available_slots');
 select ok(has_function_privilege('authenticated',
-  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz)', 'execute'),
+  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz, uuid)', 'execute'),
   'authenticated can execute get_available_slots');
 select ok(not has_function_privilege('anon',
   'private.slot_problem(uuid, uuid, uuid[], timestamptz, timestamptz, boolean)', 'execute'),
@@ -33,7 +33,7 @@ select ok(not has_function_privilege('authenticated',
   'private.slot_problem(uuid, uuid, uuid[], timestamptz, timestamptz, boolean)', 'execute'),
   'authenticated cannot execute slot_problem');
 select is((select prosecdef from pg_proc where oid =
-  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz)'::regprocedure),
+  'public.get_available_slots(uuid, uuid[], date, uuid, timestamptz, uuid)'::regprocedure),
   true, 'get_available_slots is security definer');
 
 select tests.as_anon();
