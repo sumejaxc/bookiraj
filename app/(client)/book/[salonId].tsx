@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { createBooking, createPackageBooking, getAvailableSlots, getFreeDays, setBookingNote } from '../../../src/api/booking';
+import { createBooking, createPackageBooking, getAvailableSlots, getFreeDays, setBookingNote, joinWaitlist } from '../../../src/api/booking';
 import { getSalon } from '../../../src/api/salons';
 import { clearAfterSignIn, setAfterSignIn } from '../../../src/features/auth/afterSignIn';
 import { useSession } from '../../../src/features/auth/useSession';
@@ -22,10 +22,10 @@ import { bestDeals } from '../../../src/lib/deals';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { formatKm } from '../../../src/lib/format';
 import { colors, radius, space, type, themed } from '../../../src/lib/theme';
-import { nextDates, todayLocal } from '../../../src/lib/time';
+import { dateParts, localDateLabel, localTime, nextDates, todayLocal } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each Book press starts fresh even on a still-mounted tab.
-type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; at?: string; resume?: string; packageId?: string };
+type Params = { salonId: string; serviceId?: string; serviceIds?: string; staffId?: string; at?: string; resume?: string; packageId?: string; date?: string };
 type Step = 'services' | 'staff' | 'day' | 'time' | 'note' | 'confirm';
 const ANY = 'any';
 // Errors after which the chosen time is no longer good: pick again from fresh times.
@@ -34,11 +34,11 @@ const REPICK = new Set(['slot_taken', 'too_soon', 'too_far', 'outside_hours', 's
 export default function Book() {
   const params = useLocalSearchParams<Params>();
   // A new salon/service/hairdresser starts a fresh flow; `resume` alone does not.
-  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId, params.at, params.packageId].join('|');
+  const key = [params.salonId, params.serviceId, params.serviceIds, params.staffId, params.at, params.packageId, params.date].join('|');
   return <BookFlow key={key} {...params} />;
 }
 
-function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, packageId }: Params) {
+function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, packageId, date: asked }: Params) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -51,7 +51,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
     if (!d) clearDraft();
     if (d) return { note: d.note ?? '', selected: d.serviceIds, staff: d.staff as string | null, date: d.date as string | null, slot: d.slot as { staffId: string; startsAt: string } | null, step: 'confirm' as Step };
     const ids = serviceIds ? serviceIds.split(',').filter(Boolean) : serviceId ? [serviceId] : [];
-    return { note: '', selected: ids, staff: staffId ?? null, date: null, slot: null, step: (ids.length && staffId ? 'day' : packageId ? 'staff' : 'services') as Step };
+    return { note: '', selected: ids, staff: staffId ?? null, date: asked ?? null, slot: null, step: (ids.length && staffId ? 'day' : packageId ? 'staff' : 'services') as Step };
   });
   const [selected, setSelected] = useState<string[]>(initial.selected);
   const [staff, setStaff] = useState<string | null>(initial.staff);
@@ -144,6 +144,29 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
   if (!salon) return <View style={s.scroll}>{header()}</View>;
 
   const staffName = (id: string) => salon.staff.find((m) => m.id === id)?.name ?? '';
+  // No free time on a day someone works: it is booked up, and may free up.
+  const works = new Set(columns.flatMap((m) => m.weekdays ?? []));
+  const fullDays = new Set(free ? days.filter((d) => d > todayLocal() && !free.get(d) && works.has(dateParts(d).weekday)) : []);
+
+  function askToWait(d: string) {
+    if (!session) return router.push('/(auth)/sign-in');
+    Alert.alert(t('waiting.askTitle'), t('waiting.askBody', { day: dateParts(d).dayMonth }), [
+      { text: t('bookings.cancelNo'), style: 'cancel' },
+      {
+        text: t('waiting.askYes'),
+        onPress: async () => {
+          try {
+            await joinWaitlist({ salonId, staffId: staffId_, serviceIds: chosenIds, day: d });
+          } catch (e) {
+            setError(t(`errors.${rpcErrorKey(e)}`));
+            return;
+          }
+          queryClient.invalidateQueries({ queryKey: ['waitlist'] });
+          Alert.alert(t('waiting.joined'));
+        },
+      },
+    ]);
+  }
   const totalText = t('booking.total', { price: formatKm(totalPrice), count: totalMinutes });
 
   function toggle(id: string) {
@@ -156,6 +179,19 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
     setDate(d);
     setSlot(null);
     setStep('time');
+  }
+
+  // One last look before the time is taken. Signed out, signing in comes first.
+  function askToBook() {
+    if (!session || !slot) return confirm();
+    Alert.alert(
+      t('booking.sureTitle'),
+      t('booking.sureBody', { salon: salon!.name, when: `${localDateLabel(slot.startsAt)} ${localTime(slot.startsAt)}`, price: formatKm(totalPrice) }),
+      [
+        { text: t('bookings.cancelNo'), style: 'cancel' },
+        { text: t('booking.sureYes'), onPress: () => confirm() },
+      ],
+    );
   }
 
   async function confirm(auth: '/(auth)/sign-in' | '/(auth)/sign-up' = '/(auth)/sign-in') {
@@ -294,7 +330,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
             <View style={{ alignSelf: 'flex-start' }}>
               <Chip label={`${t('booking.staff')}: ${staff === ANY ? t('booking.anyone') : staffName(staff!)} ▾`} on={false} onPress={() => { setError(null); setStep('staff'); }} />
             </View>
-            <BookingCalendar days={days} free={free} selected={day} onPick={pickDay} />
+            <BookingCalendar days={days} free={free} selected={day} onPick={pickDay} full={fullDays} onFull={askToWait} />
             <Text style={s.heading}>{t('booking.pickTime')}</Text>
             {slotsQ.isError || freeQ.isError ? <Text style={s.error}>{t('errors.unknown')}</Text> : null}
             {freeQ.data && !day ? (
@@ -366,7 +402,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
       ) : null}
       {confirming ? (
         <View style={s.actions}>
-          <Button label={session ? t('booking.confirm') : t('booking.signInAndBook')} disabled={busy} onPress={() => confirm()} />
+          <Button label={session ? t('booking.confirm') : t('booking.signInAndBook')} disabled={busy} onPress={askToBook} />
           {!session ? <Button label={t('booking.createAccount')} variant="soft" onPress={() => confirm('/(auth)/sign-up')} /> : null}
         </View>
       ) : null}

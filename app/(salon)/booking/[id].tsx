@@ -6,7 +6,7 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cancelBooking } from '../../../src/api/booking';
-import { calendarBooking, dayBookings, moveBooking } from '../../../src/api/calendar';
+import { calendarBooking, dayBookings, earlierVisits, moveBooking } from '../../../src/api/calendar';
 import { getSalon } from '../../../src/api/salons';
 import { Panel } from '../../../src/components/Panel';
 import { ScreenHeader } from '../../../src/components/ScreenHeader';
@@ -14,8 +14,10 @@ import { Button } from '../../../src/components/ui';
 import { SlotGrid } from '../../../src/features/booking/SlotGridView';
 import { toSlotRows } from '../../../src/features/booking/slotGrid';
 import { WeekStrip } from '../../../src/features/calendar/DayView';
+import { VisitCard } from '../../../src/features/calendar/VisitCard';
 import { DAY_END, DAY_START, STEP_MINUTES, moveSlots } from '../../../src/features/calendar/layoutDay';
 import { useMode } from '../../../src/features/mode/useMode';
+import { formatKm } from '../../../src/lib/format';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { colors, fonts, space, themed, type } from '../../../src/lib/theme';
 import { localDate, localDateLabel, localTime } from '../../../src/lib/time';
@@ -48,6 +50,12 @@ function Detail({ id }: { id: string }) {
     enabled: !!salonId && !!moveDate,
   });
 
+  const pastQ = useQuery({
+    queryKey: ['calendar', salonId, 'visits', id, bookingQ.data?.startsAt],
+    queryFn: () => earlierVisits(salonId!, bookingQ.data!.clientId!, bookingQ.data!.startsAt),
+    enabled: !!salonId && !!bookingQ.data?.clientId,
+  });
+
   const leaveMove = () => {
     setTarget(null);
     setMoveDate(null);
@@ -59,6 +67,7 @@ function Detail({ id }: { id: string }) {
 
   const b = bookingQ.data;
   const salon = salonQ.data;
+  const past = pastQ.data?.last ?? [];
   if (bookingQ.isError || salonQ.isError) {
     return <View style={s.screen}>{header}<Text style={s.failed}>{t('setup.loadFailed')}</Text></View>;
   }
@@ -118,6 +127,7 @@ function Detail({ id }: { id: string }) {
           <Text style={s.clock}>{localTime(b.startsAt)}</Text>
           <Text style={s.date}>{`${localDateLabel(b.startsAt)}, ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
           <Text style={s.client}>{b.clientName}</Text>
+          {confirmed && pastQ.data ? <VisitCard visit={pastQ.data.total + 1} /> : null}
         </View>
 
         {!confirmed ? <Text style={s.error}>{t('bookings.cancelled')}</Text> : null}
@@ -127,7 +137,7 @@ function Detail({ id }: { id: string }) {
           <>
             <Panel>
               {line(t('calendar.phone'), b.clientPhone)}
-              <Button label={t('calendar.call')} variant="soft" onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} />
+              {b.clientPhone ? <Button label={t('calendar.call')} variant="soft" onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} /> : null}
               {line(t('booking.staff'), staffName(b.staffId))}
               {line(t('booking.servicesLabel'), b.services.join(', '))}
               <Text style={type.muted}>{t(b.source === 'app' ? 'calendar.sourceApp' : 'calendar.sourceManual')}</Text>
@@ -137,6 +147,20 @@ function Detail({ id }: { id: string }) {
                 <Text style={s.noteTitle}>{t('calendar.clientNote')}</Text>
                 <Text style={s.noteText}>{b.note}</Text>
               </View>
+            ) : null}
+            {past.length ? (
+              <Panel>
+                <Text style={type.heading}>{t('calendar.pastVisits')}</Text>
+                {past.map((v) => (
+                  <View key={v.startsAt} style={s.line}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={type.strong}>{v.services.join(', ')}</Text>
+                      <Text style={type.muted}>{`${localDateLabel(v.startsAt)}, ${v.staffName}`}</Text>
+                    </View>
+                    <Text style={type.strong}>{formatKm(v.price)}</Text>
+                  </View>
+                ))}
+              </Panel>
             ) : null}
             {confirmed ? (
               <>

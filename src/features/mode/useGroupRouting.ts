@@ -19,7 +19,7 @@ export function useGroupRouting(group: string | undefined, enabled: boolean) {
     if (!enabled || !settled) return;
     // On auth and welcome screens (or before routing is known) leave the change pending, so
     // it is applied once the user lands in (client).
-    if (!group || group === '(auth)' || group === 'welcome') return;
+    if (!group || group === '(auth)' || group === 'welcome' || group === 'reset-password') return;
     const changed = lastMode.current !== mode;
     lastMode.current = mode;
     if (group === '(salon)' && !canUseSalon) router.replace('/');

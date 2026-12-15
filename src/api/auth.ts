@@ -86,6 +86,42 @@ export async function signInWithApple(): Promise<void> {
   await claimStaffInvites();
 }
 
+// The email link opens the app on the screen for a new password.
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: Linking.createURL('reset-password') });
+  if (error) throw error;
+}
+
+// Signs in with the tokens carried by the reset link.
+export async function openResetLink(url: string): Promise<void> {
+  const [beforeHash, hash = ''] = url.split('#');
+  const answer = new URLSearchParams(hash || beforeHash.split('?')[1]);
+  const access_token = answer.get('access_token');
+  const refresh_token = answer.get('refresh_token');
+  if (!access_token || !refresh_token) throw new Error(answer.get('error_description') ?? 'Invalid link');
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (error) throw error;
+}
+
+export async function setPassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+// The current password is checked first, so a borrowed phone can't change it.
+export async function changePassword(email: string, current: string, next: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password: current });
+  if (error) throw error;
+  await setPassword(next);
+}
+
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw error;
+  // The account no longer exists, so only the phone's session is left to drop.
+  await supabase.auth.signOut({ scope: 'local' });
+}
+
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;

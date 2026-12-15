@@ -7,7 +7,8 @@ import { Platform } from 'react-native';
 
 import { myBookings } from '../../api/booking';
 import { useSession } from '../auth/useSession';
-import { syncReviewReminders } from './reviewReminders';
+import { localTime } from '../../lib/time';
+import { syncReminders } from './reviewReminders';
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -27,10 +28,11 @@ export function useReviewReminders() {
   useEffect(() => {
     const bookings = uid ? data : [];
     if (!bookings) return;
-    syncReviewReminders(bookings, (r) => ({
-      title: t('reviews.reminderTitle', { salon: r.salon }),
-      body: t('reviews.reminderBody', { salon: r.salon, staff: r.staff }),
-    })).catch(() => {});
+    syncReminders(
+      bookings,
+      (r) => ({ title: t('reviews.reminderTitle', { salon: r.salon }), body: t('reviews.reminderBody', { salon: r.salon, staff: r.staff }) }),
+      (r) => ({ title: t('reminder.title', { time: localTime(r.startsAt) }), body: t('reminder.body', { salon: r.salon, staff: r.staff }) }),
+    ).catch(() => {});
   }, [uid, data, t]);
 
   useEffect(() => {

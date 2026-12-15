@@ -43,14 +43,15 @@ export default function Calendar() {
 
   const nonce = () => String(Date.now());
   const staff = salonQ.data?.staff ?? [];
-  const count = (dayQ.data ?? []).filter((b) => b.status === 'confirmed').length;
+  const booked = (dayQ.data ?? []).filter((b) => b.status === 'confirmed');
+  const fresh = booked.filter((b) => b.visit === 1).length;
 
   return (
     <View style={[s.screen, { paddingTop: insets.top + space.sm }]}>
       <View style={s.top}>
         <View style={{ flex: 1 }}>
           <Text style={type.title} numberOfLines={1}>{salonQ.data?.name ?? t('tabs.calendar')}</Text>
-          {dayQ.data ? <Text style={type.muted}>{t('calendar.count', { total: count })}</Text> : null}
+          {dayQ.data ? <Text style={type.muted}>{fresh ? t('calendar.countNew', { total: booked.length, fresh }) : t('calendar.count', { total: booked.length })}</Text> : null}
         </View>
       </View>
       <WeekStrip date={date} onChange={setDate} />
@@ -63,6 +64,7 @@ export default function Calendar() {
       ) : (
         <View style={s.day}>
           <DayView
+            date={date}
             bookings={dayQ.data ?? []}
             staff={staff}
             bottomSpace={tabSpace + 72}

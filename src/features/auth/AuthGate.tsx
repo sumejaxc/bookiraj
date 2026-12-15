@@ -21,7 +21,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const welcomed = useRef(false);
 
   const phone = useOnboarding(unverified ? null : uid);
-  const completing = group === 'complete-profile' || group === 'interests';
+  const completing = group === 'complete-profile' || group === 'interests' || group === 'reset-password';
 
   // Whenever the signed-in user changes (sign in, sign out, switch), drop per-user state.
   useEffect(() => {

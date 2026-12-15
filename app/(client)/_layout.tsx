@@ -10,6 +10,9 @@ export default function ClientLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="salon/[id]" />
       <Stack.Screen name="staff/[id]" />
+      <Stack.Screen name="appointment/[id]" />
+      <Stack.Screen name="saved" />
+      <Stack.Screen name="move/[id]" />
       {/* Booking steps back one screen at a time with its arrow; a swipe would leave all at once. */}
       <Stack.Screen name="book/[salonId]" options={{ gestureEnabled: false }} />
     </Stack>

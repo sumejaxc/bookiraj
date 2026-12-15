@@ -18,6 +18,17 @@ export type MyBooking = {
   reviewed?: boolean;
   endsAt?: string;
   note?: string | null;
+  total?: number;
+  // Each service at the price it had when booked.
+  lines?: { name: string; price: number }[];
+  packageName?: string | null;
+  staffPhotoUrl?: string | null;
+  staffActive?: boolean;
+  salonAddress?: string | null;
+  salonCity?: string | null;
+  salonPhotoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export async function getAvailableSlots(a: {
@@ -25,6 +36,8 @@ export async function getAvailableSlots(a: {
   serviceIds: string[];
   date: string; // YYYY-MM-DD, Europe/Sarajevo
   staffId?: string;
+  // The caller's appointment being moved: its own time counts as free.
+  moving?: string;
 }): Promise<Slot[]> {
   // p_now is never sent: the server's clock decides what is too soon.
   const { data, error } = await supabase.rpc('get_available_slots', {
@@ -32,6 +45,7 @@ export async function getAvailableSlots(a: {
     p_service_ids: a.serviceIds,
     p_date: a.date,
     ...(a.staffId ? { p_staff_id: a.staffId } : {}),
+    ...(a.moving ? { p_ignore_booking: a.moving } : {}),
   });
   if (error) throw error;
   return (data ?? []).map((r) => ({ staffId: r.staff_id, startsAt: r.starts_at }));
@@ -86,6 +100,33 @@ export async function setBookingNote(bookingId: string, note: string): Promise<v
   if (error) throw error;
 }
 
+export async function moveMyBooking(id: string, startsAt: string): Promise<void> {
+  const { error } = await supabase.rpc('client_move_booking', { p_booking_id: id, p_starts_at: startsAt });
+  if (error) throw error;
+}
+
+export type Waiting = { id: string; salonId: string; salonName: string; staffId: string | null; serviceIds: string[]; day: string };
+
+export async function myWaitlist(): Promise<Waiting[]> {
+  const { data, error } = await supabase.from('waitlist').select('id, salon_id, staff_id, service_ids, day, salons(name)').order('day');
+  if (error) throw error;
+  type Row = { id: string; salon_id: string; staff_id: string | null; service_ids: string[]; day: string; salons: { name: string } | null };
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    id: r.id, salonId: r.salon_id, salonName: r.salons?.name ?? '', staffId: r.staff_id, serviceIds: r.service_ids, day: r.day,
+  }));
+}
+
+export async function joinWaitlist(a: { salonId: string; staffId?: string; serviceIds: string[]; day: string }): Promise<void> {
+  const { error } = await supabase.from('waitlist').insert({ salon_id: a.salonId, staff_id: a.staffId ?? null, service_ids: a.serviceIds, day: a.day });
+  // Already waiting for that day is as good as done.
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function leaveWaitlist(id: string): Promise<void> {
+  const { error } = await supabase.from('waitlist').delete().eq('id', id);
+  if (error) throw error;
+}
+
 export async function cancelBooking(id: string): Promise<void> {
   const { error } = await supabase.rpc('cancel_booking', { p_booking_id: id });
   if (error) throw error;
@@ -100,10 +141,23 @@ type Row = {
   ends_at?: string;
   note?: string | null;
   status: string;
-  salons: { name: string; phone: string | null; cancel_cutoff_minutes: number } | null;
-  staff: { display_name: string } | null;
-  booking_services: { position: number; service_id: string; services: { name: string } | null }[] | null;
+  total_price?: number;
+  packages?: { name: string } | null;
+  salons: {
+    name: string;
+    phone: string | null;
+    cancel_cutoff_minutes: number;
+    address?: string | null;
+    city?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    salon_photos?: { path: string; position: number }[] | null;
+  } | null;
+  staff: { display_name: string; photo_path?: string | null; active?: boolean } | null;
+  booking_services: { position: number; service_id: string; price?: number; services: { name: string } | null }[] | null;
 };
+
+const publicUrl = (path: string) => supabase.storage.from('salon-photos').getPublicUrl(path).data.publicUrl;
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -113,6 +167,7 @@ export function toMyBooking(r: Row, now: number = Date.now()): MyBooking {
   const lines = [...(r.booking_services ?? [])].sort((a, b) => a.position - b.position);
   const status = r.status === 'cancelled' ? 'cancelled' : 'confirmed';
   const cutoffMs = (salon?.cancel_cutoff_minutes ?? 0) * 60_000;
+  const cover = [...(salon?.salon_photos ?? [])].sort((a, b) => a.position - b.position)[0];
   return {
     id: r.id,
     salonId: r.salon_id,
@@ -127,6 +182,16 @@ export function toMyBooking(r: Row, now: number = Date.now()): MyBooking {
     reviewed: !!one(r.reviews ?? null),
     endsAt: r.ends_at,
     note: r.note,
+    total: r.total_price == null ? undefined : Number(r.total_price),
+    lines: lines.map((l) => ({ name: one(l.services)?.name ?? '', price: Number(l.price ?? 0) })),
+    packageName: one(r.packages ?? null)?.name ?? null,
+    staffPhotoUrl: staff?.photo_path ? publicUrl(staff.photo_path) : null,
+    staffActive: staff?.active,
+    salonAddress: salon?.address,
+    salonCity: salon?.city,
+    salonPhotoUrl: cover ? publicUrl(cover.path) : null,
+    latitude: salon?.latitude,
+    longitude: salon?.longitude,
     canCancel: status === 'confirmed' && now <= Date.parse(r.starts_at) - cutoffMs,
   };
 }
@@ -140,7 +205,7 @@ export async function myBookings(): Promise<MyBooking[]> {
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      'id, salon_id, staff_id, starts_at, ends_at, note, status, salons(name, phone, cancel_cutoff_minutes), staff(display_name), booking_services(position, service_id, services(name)), reviews(id)',
+      'id, salon_id, staff_id, starts_at, ends_at, note, status, total_price, packages(name), salons(name, phone, cancel_cutoff_minutes, address, city, latitude, longitude, salon_photos(path, position)), staff(display_name, photo_path, active), booking_services(position, service_id, price, services(name)), reviews(id)',
     )
     .eq('client_user_id', uid)
     .order('starts_at', { ascending: true });

@@ -12,12 +12,15 @@ type Props = {
   free: Map<string, number> | undefined;
   selected: string | null;
   onPick: (day: string) => void;
+  // Booked-up days, which can still be tapped to wait for a free time.
+  full?: Set<string>;
+  onFull?: (day: string) => void;
 };
 
 // One to three squares, like the blocks of the logo: the more, the freer the day.
 export const squares = (free: number) => (free <= 0 ? 0 : free < 5 ? 1 : free < 12 ? 2 : 3);
 
-export function BookingCalendar({ days, free, selected, onPick }: Props) {
+export function BookingCalendar({ days, free, selected, onPick, full, onFull }: Props) {
   const { t } = useTranslation();
   const months = [...new Set(days.map((d) => d.slice(0, 7)))];
   const [turned, setTurned] = useState<string | null>(null);
@@ -62,21 +65,22 @@ export function BookingCalendar({ days, free, selected, onPick }: Props) {
             const count = free?.get(d) ?? 0;
             const off = !days.includes(d) || (!!free && count === 0);
             const on = d === selected;
+            const booked = off && !!onFull && !!full?.has(d);
             return (
               <Pressable
                 key={d}
                 testID={off ? undefined : `day-${d}`}
                 accessibilityRole="button"
                 accessibilityLabel={`${Number(d.slice(8))}. ${t(`search.month${Number(d.slice(5, 7))}`)}`}
-                accessibilityState={{ selected: on, disabled: off }}
-                disabled={off}
-                onPress={() => onPick(d)}
+                accessibilityState={{ selected: on, disabled: off && !booked }}
+                disabled={off && !booked}
+                onPress={() => (booked ? onFull!(d) : onPick(d))}
                 style={s.cell}
               >
                 <View style={[s.day, on && s.on]}>
                   <Text style={[s.number, off && s.off, on && s.onText]}>{Number(d.slice(8))}</Text>
                   <View style={s.squares}>
-                    {off ? null : Array.from({ length: squares(count) }, (_, i) => <View key={i} style={[s.square, on && s.squareOn]} />)}
+                    {booked ? <View style={s.hollow} /> : off ? null : Array.from({ length: squares(count) }, (_, i) => <View key={i} style={[s.square, on && s.squareOn]} />)}
                   </View>
                 </View>
               </Pressable>
@@ -90,6 +94,12 @@ export function BookingCalendar({ days, free, selected, onPick }: Props) {
         </View>
         <Text style={s.legendText}>{t('booking.legend')}</Text>
       </View>
+      {full?.size ? (
+        <View style={[s.legend, { paddingTop: 0 }]}>
+          <View style={s.hollow} />
+          <Text style={s.legendText}>{t('waiting.legend')}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -112,6 +122,7 @@ const s = themed(() => StyleSheet.create({
   squares: { flexDirection: 'row', gap: 2, height: 6 },
   square: { width: 6, height: 6, borderRadius: 1.5, backgroundColor: colors.accent },
   squareOn: { backgroundColor: colors.onAccent },
+  hollow: { width: 6, height: 6, borderRadius: 1.5, borderWidth: 1, borderColor: colors.accent },
   legend: { flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center', paddingTop: space.sm },
   legendText: { color: colors.onBrand, opacity: 0.75, fontSize: 12 },
 }));

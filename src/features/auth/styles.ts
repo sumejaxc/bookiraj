@@ -17,6 +17,7 @@ export const formStyles = themed(() => StyleSheet.create({
   buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
   link: { color: colors.primary, fontWeight: '600', textAlign: 'center', padding: space.sm },
   error: { color: colors.danger },
+  forgot: { color: colors.primary, fontWeight: '600', alignSelf: 'flex-end', paddingVertical: space.xs },
   text: type.body,
   muted: type.muted,
 }));

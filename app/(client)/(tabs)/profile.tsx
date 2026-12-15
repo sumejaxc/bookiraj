@@ -3,9 +3,9 @@ import { useRouter } from 'expo-router';
 import type { SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getProfile, signOut } from '../../../src/api/auth';
+import { deleteAccount, getProfile, signOut } from '../../../src/api/auth';
 import { useSession } from '../../../src/features/auth/useSession';
 import { SALONS_QUERY_KEY, setSelectedSalon, useMode } from '../../../src/features/mode/useMode';
 import { changeLanguage } from '../../../src/features/auth/useChangeLanguage';
@@ -13,6 +13,7 @@ import { Option, Sheet } from '../../../src/components/Sheet';
 import { useTabSpace } from '../../../src/lib/tabSpace';
 import { savePreference } from '../../../src/lib/preferences';
 import { Menu, MenuRow } from '../../../src/components/Panel';
+import { rpcErrorKey } from '../../../src/lib/errors';
 import { LogoMark } from '../../../src/components/Logo';
 import { Button, Chip, Photo } from '../../../src/components/ui';
 import { colors, radius, setScheme, space, themed, type, useScheme, type Scheme } from '../../../src/lib/theme';
@@ -32,6 +33,27 @@ export default function Profile() {
   const [picking, setPicking] = useState<'language' | 'theme' | null>(null);
   const scheme = useScheme();
   const lang = i18n.language === 'en' ? 'en' : 'bs';
+
+  // Asks first and says what goes: there is no way back.
+  function askDelete() {
+    Alert.alert(t('account.deleteTitle'), t('account.deleteBody'), [
+      { text: t('bookings.cancelNo'), style: 'cancel' },
+      {
+        text: t('account.deleteYes'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteAccount();
+          } catch (e) {
+            Alert.alert(t(`errors.${rpcErrorKey(e)}`));
+            return;
+          }
+          queryClient.clear();
+          router.replace('/welcome');
+        },
+      },
+    ]);
+  }
 
   async function doSignOut() {
     await signOut();
@@ -84,6 +106,7 @@ export default function Profile() {
 
       {session ? (
         <Menu>
+          {mode === 'salon' ? null : row({ ios: 'bookmark', android: 'bookmark', web: 'bookmark' }, t('saved.title'), () => router.push('/saved'))}
           {canUseSalon
             ? row({ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }, mode === 'salon' ? t('profile.switchToClient') : t('profile.switchToSalon'), () => {
                 const next = mode === 'salon' ? 'client' : 'salon';
@@ -104,7 +127,13 @@ export default function Profile() {
         {row({ ios: 'moon', android: 'dark_mode', web: 'dark_mode' }, t('profile.theme'), () => setPicking('theme'), false, t(`profile.${scheme}`))}
       </Menu>
 
-      {session ? <Menu>{row({ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }, t('auth.signOut'), doSignOut, true)}</Menu> : null}
+      {session ? (
+        <Menu>
+          {row({ ios: 'key', android: 'key', web: 'key' }, t('password.change'), () => router.push('/account/password'))}
+          {row({ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }, t('auth.signOut'), doSignOut, true)}
+          {row({ ios: 'trash', android: 'delete', web: 'delete' }, t('account.delete'), askDelete, true)}
+        </Menu>
+      ) : null}
 
       <Sheet visible={picking === 'language'} title={t('profile.language')} onClose={() => setPicking(null)}>
         {(['bs', 'en'] as const).map((l) => (

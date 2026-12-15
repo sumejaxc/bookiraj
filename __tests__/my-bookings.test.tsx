@@ -77,7 +77,7 @@ test('upcoming shows Cancel or call-the-salon; past offers Book again with the s
       <Bookings />
     </QueryClientProvider>,
   );
-  expect(await screen.findByText('Salon A')).toBeTruthy();
+  expect((await screen.findAllByText('Salon A')).length).toBeGreaterThan(0);
   expect(screen.getByText(en.bookings.upcoming)).toBeTruthy();
   expect(screen.getByText(en.bookings.past)).toBeTruthy();
   expect(screen.getAllByText(en.bookings.cancel)).toHaveLength(1);
@@ -90,4 +90,32 @@ test('upcoming shows Cancel or call-the-salon; past offers Book again with the s
     pathname: '/book/[salonId]',
     params: { salonId: 's1', serviceIds: 'colour,cut', staffId: 'st1', at: expect.any(String) },
   });
+});
+
+test('tapping an appointment opens its page', async () => {
+  (myBookings as jest.Mock).mockResolvedValue([booking('A', 48 * HOUR, true)]);
+  await render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+      <Bookings />
+    </QueryClientProvider>,
+  );
+  await fireEvent.press(await screen.findByLabelText(`${en.bookings.details}: Salon A`));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/appointment/[id]', params: { id: 'A' } });
+});
+
+test('cancelled appointments are only under their own tab', async () => {
+  (myBookings as jest.Mock).mockResolvedValue([
+    booking('A', 48 * HOUR, true),
+    { ...booking('X', 72 * HOUR, false), status: 'cancelled' },
+  ]);
+  await render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+      <Bookings />
+    </QueryClientProvider>,
+  );
+  await screen.findByLabelText(`${en.bookings.details}: Salon A`);
+  expect(screen.queryByText('Salon X')).toBeNull();
+  await fireEvent.press(screen.getByText(en.bookings.cancelledTab));
+  expect(screen.getByText('Salon X')).toBeTruthy();
+  expect(screen.queryByText('Salon A')).toBeNull();
 });

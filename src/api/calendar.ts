@@ -15,14 +15,20 @@ export type CalendarBooking = {
   source: 'app' | 'manual';
   status: 'confirmed' | 'cancelled';
   note?: string | null;
+  clientId?: string;
+  // Which of this client's appointments here this is: 1 for a new client.
+  visit?: number;
 };
 
+export type Visit = { startsAt: string; price: number; services: string[]; staffName: string };
+
 const SELECT =
-  'id, staff_id, starts_at, ends_at, note, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
+  'id, staff_id, salon_client_id, starts_at, ends_at, note, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
 
 type Row = {
   id: string;
   staff_id: string;
+  salon_client_id?: string;
   starts_at: string;
   ends_at: string;
   note?: string | null;
@@ -65,6 +71,7 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     source: r.source === 'app' ? 'app' : 'manual',
     status: r.status === 'cancelled' ? 'cancelled' : 'confirmed',
     note: r.note,
+    clientId: r.salon_client_id,
   };
 }
 
@@ -78,7 +85,55 @@ export async function dayBookings(salonId: string, date: string): Promise<Calend
     .lt('starts_at', zonedIso(shiftDate(date, 1), '00:00'))
     .order('starts_at');
   if (error) throw error;
-  return ((data ?? []) as unknown as Row[]).map(toCalendarBooking);
+  const day = ((data ?? []) as unknown as Row[]).map(toCalendarBooking);
+  const ids = [...new Set(day.flatMap((b) => (b.clientId ? [b.clientId] : [])))];
+  if (!ids.length) return day;
+  const history = await supabase
+    .from('bookings')
+    .select('salon_client_id, starts_at')
+    .eq('salon_id', salonId)
+    .in('salon_client_id', ids)
+    .eq('status', 'confirmed')
+    .lt('starts_at', zonedIso(shiftDate(date, 1), '00:00'))
+    .order('starts_at', { ascending: false });
+  // Without the history the day still shows, just without visit numbers.
+  if (history.error) return day;
+  return numberVisits(day, (history.data ?? []).map((h) => ({ clientId: h.salon_client_id, startsAt: toIso(h.starts_at) })));
+}
+
+export function numberVisits(day: CalendarBooking[], history: { clientId: string; startsAt: string }[]): CalendarBooking[] {
+  return day.map((b) =>
+    b.status === 'cancelled' || !b.clientId
+      ? b
+      : { ...b, visit: 1 + history.filter((h) => h.clientId === b.clientId && Date.parse(h.startsAt) < Date.parse(b.startsAt)).length },
+  );
+}
+
+// How many appointments this client had here before `startsAt`, and the latest.
+export async function earlierVisits(salonId: string, clientId: string, startsAt: string): Promise<{ total: number; last: Visit[] }> {
+  const { data, count, error } = await supabase
+    .from('bookings')
+    .select('starts_at, total_price, staff(display_name), booking_services(position, services(name))', { count: 'exact' })
+    .eq('salon_id', salonId)
+    .eq('salon_client_id', clientId)
+    .eq('status', 'confirmed')
+    .lt('starts_at', startsAt)
+    .order('starts_at', { ascending: false })
+    .limit(3);
+  if (error) throw error;
+  type Past = {
+    starts_at: string;
+    total_price: number;
+    staff: { display_name: string } | null;
+    booking_services: { position: number; services: { name: string } | null }[] | null;
+  };
+  const last = ((data ?? []) as unknown as Past[]).map((r) => ({
+    startsAt: toIso(r.starts_at),
+    price: Number(r.total_price),
+    staffName: one(r.staff)?.display_name ?? '',
+    services: [...(r.booking_services ?? [])].sort((a, b) => a.position - b.position).map((l) => one(l.services)?.name ?? ''),
+  }));
+  return { total: count ?? last.length, last };
 }
 
 export async function calendarBooking(id: string): Promise<CalendarBooking> {

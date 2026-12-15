@@ -14,7 +14,9 @@
     "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo.",
     "invalid_phone": "Broj telefona nije ispravan.",
     "already_reviewed": "Već ste ocijenili ovu posjetu.",
-    "staff_has_bookings": "Ovaj radnik ima zakazane termine. Prvo ih otkažite ili prebacite u kalendaru."
+    "staff_has_bookings": "Ovaj radnik ima zakazane termine. Prvo ih otkažite ili prebacite u kalendaru.",
+    "change_too_late": "Prekasno je za promjenu. Nazovite salon.",
+    "owns_salon": "Vlasnik ste salona, pa se račun ne može obrisati iz aplikacije. Javite nam se da prvo ugasimo salon."
   },
   "auth": {
     "fullName": "Ime i prezime",
@@ -233,7 +235,10 @@
     "exitBody": "Vaš izbor neće biti sačuvan.",
     "exitStay": "Nastavi rezervaciju",
     "exitLeave": "Izađi",
-    "bookedMoment": "Termin je vaš"
+    "bookedMoment": "Termin je vaš",
+    "sureTitle": "Jeste li sigurni?",
+    "sureBody": "{{salon}}, {{when}}. Ukupno {{price}}.",
+    "sureYes": "Da, rezerviši"
   },
   "bookings": {
     "upcoming": "Predstojeće",
@@ -254,7 +259,17 @@
     "tomorrow": "Sutra",
     "inDays": "Za {{days}} dana",
     "noUpcoming": "Nemate zakazanih termina.",
-    "noPast": "Vaše prošle posjete će se prikazati ovdje."
+    "noPast": "Vaše prošle posjete će se prikazati ovdje.",
+    "details": "Vaš termin",
+    "seeDetails": "Prikaži detalje",
+    "directions": "Upute",
+    "callShort": "Nazovi",
+    "payAtSalon": "Plaća se u salonu",
+    "packageDiscount": "Popust za paket",
+    "changeTime": "Promijeni vrijeme",
+    "addToCalendar": "Dodaj u kalendar",
+    "cancelledTab": "Otkazane",
+    "noCancelled": "Nema otkazanih termina."
   },
   "calendar": {
     "prevDay": "Prethodni dan",
@@ -277,7 +292,12 @@
     "count": "Termina: {{total}}",
     "prevWeek": "Prethodna sedmica",
     "nextWeek": "Sljedeća sedmica",
-    "call": "Nazovi klijenta"
+    "call": "Nazovi klijenta",
+    "firstVisit": "Prvi dolazak",
+    "visitNumber": "{{n}}. dolazak",
+    "newClient": "novi",
+    "pastVisits": "Prethodni termini",
+    "countNew": "Termina: {{total}}, novih klijenata: {{fresh}}"
   },
   "reviews": {
     "title": "Recenzije",
@@ -386,5 +406,61 @@
     "work": "Radovi",
     "noWork": "Još nema fotografija.",
     "book": "Rezerviši kod: {{name}}"
+  },
+  "password": {
+    "forgot": "Zaboravili ste lozinku?",
+    "forgotHeadline": "Zaboravljena lozinka",
+    "forgotHint": "Upišite email i poslat ćemo vam link za novu lozinku.",
+    "send": "Pošalji link",
+    "sent": "Ako postoji račun s tom adresom, link je poslan. Otvorite email na ovom telefonu.",
+    "sendFailed": "Email nije poslan. Pokušajte kasnije.",
+    "newHeadline": "Nova lozinka",
+    "opening": "Otvaramo link…",
+    "badLink": "Link je istekao ili je već iskorišten.",
+    "sendAgain": "Pošalji novi link",
+    "change": "Promijeni lozinku",
+    "current": "Trenutna lozinka",
+    "new": "Nova lozinka",
+    "again": "Ponovite novu lozinku",
+    "save": "Sačuvaj lozinku",
+    "currentRequired": "Upišite trenutnu lozinku.",
+    "tooShort": "Lozinka mora imati najmanje {{count}} znakova.",
+    "different": "Lozinke se ne podudaraju.",
+    "wrongCurrent": "Trenutna lozinka nije tačna.",
+    "same": "Nova lozinka mora biti drugačija od stare.",
+    "changed": "Lozinka je promijenjena.",
+    "noneYet": "Prijavljujete se preko Googlea ili Applea. Ovdje možete postaviti i lozinku."
+  },
+  "account": {
+    "delete": "Obriši račun",
+    "deleteTitle": "Obrisati račun?",
+    "deleteBody": "Vaši podaci se brišu, a budući termini otkazuju. Ovo se ne može poništiti.",
+    "deleteYes": "Da, obriši"
+  },
+  "saved": {
+    "title": "Sačuvani saloni",
+    "add": "Sačuvaj salon",
+    "remove": "Ukloni iz sačuvanih",
+    "empty": "Još nemate sačuvanih salona. Dodirnite srce na salonu koji vam se dopada."
+  },
+  "reminder": {
+    "title": "Sutra u {{time}} imate termin",
+    "body": "{{salon}}, radnik {{staff}}."
+  },
+  "move": {
+    "now": "Sada: {{when}}, {{name}}.",
+    "confirm": "Pomjeri na {{when}}"
+  },
+  "waiting": {
+    "askTitle": "Taj dan je popunjen",
+    "askBody": "Javiti vam ako se za {{day}} oslobodi termin? Provjeravamo kad otvorite svoje rezervacije.",
+    "askYes": "Javi mi",
+    "joined": "Zapisano. Pratite svoje rezervacije.",
+    "legend": "Popunjen dan? Dodirnite ga da čekate termin.",
+    "title": "Čekate termin",
+    "found": "Oslobodio se termin",
+    "from": "od {{time}}",
+    "book": "Rezerviši",
+    "remove": "Prestani čekati"
   }
 }

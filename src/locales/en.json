@@ -14,7 +14,9 @@
     "unknown": "Something went wrong. Please try again.",
     "invalid_phone": "That phone number isn't valid.",
     "already_reviewed": "You already reviewed this visit.",
-    "staff_has_bookings": "This worker has appointments coming. Cancel or move them in the calendar first."
+    "staff_has_bookings": "This worker has appointments coming. Cancel or move them in the calendar first.",
+    "change_too_late": "It's too late to change it. Call the salon.",
+    "owns_salon": "You own a salon, so the account can't be deleted in the app. Contact us to close the salon first."
   },
   "auth": {
     "fullName": "Full name",
@@ -233,7 +235,10 @@
     "exitBody": "Your choices won't be saved.",
     "exitStay": "Keep booking",
     "exitLeave": "Exit",
-    "bookedMoment": "It's yours"
+    "bookedMoment": "It's yours",
+    "sureTitle": "Are you sure?",
+    "sureBody": "{{salon}}, {{when}}. Total {{price}}.",
+    "sureYes": "Yes, book it"
   },
   "bookings": {
     "upcoming": "Upcoming",
@@ -254,7 +259,17 @@
     "tomorrow": "Tomorrow",
     "inDays": "In {{days}} days",
     "noUpcoming": "Nothing booked yet.",
-    "noPast": "Your past visits will appear here."
+    "noPast": "Your past visits will appear here.",
+    "details": "Your appointment",
+    "seeDetails": "See details",
+    "directions": "Directions",
+    "callShort": "Call",
+    "payAtSalon": "You pay at the salon",
+    "packageDiscount": "Package discount",
+    "changeTime": "Change the time",
+    "addToCalendar": "Add to calendar",
+    "cancelledTab": "Cancelled",
+    "noCancelled": "No cancelled appointments."
   },
   "calendar": {
     "prevDay": "Previous day",
@@ -277,7 +292,12 @@
     "count": "Appointments: {{total}}",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
-    "call": "Call the client"
+    "call": "Call the client",
+    "firstVisit": "First visit",
+    "visitNumber": "Visit number {{n}}",
+    "newClient": "new",
+    "pastVisits": "Earlier appointments",
+    "countNew": "Appointments: {{total}}, new clients: {{fresh}}"
   },
   "reviews": {
     "title": "Reviews",
@@ -386,5 +406,61 @@
     "work": "Their work",
     "noWork": "No photos yet.",
     "book": "Book with {{name}}"
+  },
+  "password": {
+    "forgot": "Forgot your password?",
+    "forgotHeadline": "Forgotten password",
+    "forgotHint": "Type your email and we will send you a link for a new password.",
+    "send": "Send link",
+    "sent": "If there is an account with that address, the link is on its way. Open the email on this phone.",
+    "sendFailed": "The email was not sent. Try again later.",
+    "newHeadline": "New password",
+    "opening": "Opening the link…",
+    "badLink": "This link has expired or was already used.",
+    "sendAgain": "Send a new link",
+    "change": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "again": "Repeat the new password",
+    "save": "Save password",
+    "currentRequired": "Type your current password.",
+    "tooShort": "The password needs at least {{count}} characters.",
+    "different": "The passwords are not the same.",
+    "wrongCurrent": "The current password is not right.",
+    "same": "The new password must differ from the old one.",
+    "changed": "Your password is changed.",
+    "noneYet": "You sign in with Google or Apple. You can also set a password here."
+  },
+  "account": {
+    "delete": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your details are erased and coming appointments are cancelled. This can't be undone.",
+    "deleteYes": "Yes, delete"
+  },
+  "saved": {
+    "title": "Saved salons",
+    "add": "Save salon",
+    "remove": "Remove from saved",
+    "empty": "No saved salons yet. Tap the heart on a salon you like."
+  },
+  "reminder": {
+    "title": "You have an appointment tomorrow at {{time}}",
+    "body": "{{salon}}, with {{staff}}."
+  },
+  "move": {
+    "now": "Now: {{when}}, {{name}}.",
+    "confirm": "Move to {{when}}"
+  },
+  "waiting": {
+    "askTitle": "That day is full",
+    "askBody": "Tell you if a time frees up on {{day}}? We check when you open your appointments.",
+    "askYes": "Tell me",
+    "joined": "Noted. Keep an eye on your appointments.",
+    "legend": "Full day? Tap it to wait for a time.",
+    "title": "Waiting for a time",
+    "found": "A time has freed up",
+    "from": "from {{time}}",
+    "book": "Book",
+    "remove": "Stop waiting"
   }
 }

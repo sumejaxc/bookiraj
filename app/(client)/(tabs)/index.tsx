@@ -12,6 +12,7 @@ import { Stars } from '../../../src/components/Stars';
 import { Button, Photo } from '../../../src/components/ui';
 import { useOnboarding } from '../../../src/features/auth/useProfilePhone';
 import { useSession } from '../../../src/features/auth/useSession';
+import { SaveButton } from '../../../src/features/favourites/SaveButton';
 import { distanceKm, useLocation } from '../../../src/features/location/useLocation';
 import { EMPTY_SEARCH, hourTimes, type Search, isOpen } from '../../../src/features/search/search';
 import { SearchList } from '../../../src/features/search/SearchList';
@@ -101,19 +102,22 @@ export default function Salons() {
     [km(x) === null ? null : t('salons.km', { km: km(x)!.toFixed(1) }), x.address, x.city].filter(Boolean).join(', ');
 
   const card = (sal: SalonSummary) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => open(sal.id)}
-      style={list ? s.item : [s.tile, sal.id === selected && s.tileOn]}
-    >
-      <Photo uri={sal.coverPhotoUrl} name={sal.name} style={list ? s.cover : s.thumb} />
-      <View style={s.info}>
-        <Text style={type.heading} numberOfLines={1}>{sal.name}</Text>
-        {rating(sal)}
-        <Text style={type.muted} numberOfLines={2}>{where(sal)}</Text>
-        {list && sal.fromPrice != null ? <Text style={type.strong}>{t('search.from', { price: formatKm(sal.fromPrice) })}</Text> : null}
-      </View>
-    </Pressable>
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => open(sal.id)}
+        style={list ? s.item : [s.tile, sal.id === selected && s.tileOn]}
+      >
+        <Photo uri={sal.coverPhotoUrl} name={sal.name} style={list ? s.cover : s.thumb} />
+        <View style={s.info}>
+          <Text style={type.heading} numberOfLines={1}>{sal.name}</Text>
+          {rating(sal)}
+          <Text style={type.muted} numberOfLines={2}>{where(sal)}</Text>
+          {list && sal.fromPrice != null ? <Text style={type.strong}>{t('search.from', { price: formatKm(sal.fromPrice) })}</Text> : null}
+        </View>
+      </Pressable>
+      {list ? <SaveButton salonId={sal.id} name={sal.name} style={s.heart} /> : null}
+    </View>
   );
 
   const empty = salons.isError || free.isError
@@ -193,6 +197,7 @@ export default function Salons() {
       {popup ? (
         <View style={[s.popup, { bottom: space.lg + tabSpace }]}>
           <Photo uri={popup.coverPhotoUrl} name={popup.name} style={s.popupCover} />
+          <SaveButton salonId={popup.id} name={popup.name} style={s.popupHeart} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('salons.close')} style={s.close} hitSlop={8} onPress={() => setSelected(null)}>
             <Text style={s.closeText}>✕</Text>
           </Pressable>
@@ -243,6 +248,8 @@ const s = themed(() => StyleSheet.create({
   noResult: { ...type.body, padding: space.lg },
   item: { gap: space.sm },
   cover: { height: 190, borderRadius: radius.lg },
+  heart: { position: 'absolute', top: space.md, right: space.md },
+  popupHeart: { position: 'absolute', top: space.sm, left: space.sm },
   info: { flex: 1, gap: 2 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bottom: { position: 'absolute', left: 0, right: 0 },

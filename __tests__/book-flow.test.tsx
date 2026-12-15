@@ -35,6 +35,9 @@ jest.mock('expo-router', () => ({
 }));
 
 beforeAll(() => initI18n('en'));
+// The "are you sure" prompt, answered with yes unless a test says otherwise.
+const sayYes: typeof Alert.alert = (_title, _body, buttons) => buttons?.find((b) => b.style !== 'cancel')?.onPress?.();
+beforeEach(() => jest.spyOn(Alert, 'alert').mockImplementation(sayYes));
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { salonId: 'sal1', serviceId: 'colour' };
@@ -175,4 +178,12 @@ test('the close button asks first, and leaves only on yes', async () => {
   expect(mockDismissAll).not.toHaveBeenCalled();
   ask.mock.calls[0][2]!.find((b) => b.text === en.booking.exitLeave)!.onPress!();
   expect(mockDismissAll).toHaveBeenCalledTimes(1);
+});
+
+test('answering no to "are you sure" books nothing', async () => {
+  (Alert.alert as jest.Mock).mockImplementation(() => {});
+  await walkToConfirm();
+  await fireEvent.press(screen.getByText(en.booking.confirm));
+  expect(Alert.alert).toHaveBeenCalledWith(en.booking.sureTitle, expect.stringContaining('100,00 KM'), expect.any(Array));
+  expect(createBooking).not.toHaveBeenCalled();
 });

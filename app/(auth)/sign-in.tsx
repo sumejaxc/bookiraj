@@ -53,6 +53,9 @@ export default function SignIn() {
         onChangeText={setPassword}
         secureTextEntry
       />
+      <Link href={{ pathname: '/(auth)/forgot-password', params: { email } }} style={s.forgot}>
+        {t('password.forgot')}
+      </Link>
       {error ? <Text style={s.error}>{error}</Text> : null}
       <Pressable style={s.button} onPress={submit} disabled={busy}>
         <Text style={s.buttonText}>{t('auth.signIn')}</Text>

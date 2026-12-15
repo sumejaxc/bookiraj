@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../../../src/components/ScreenHeader';
+import { SaveButton } from '../../../src/features/favourites/SaveButton';
 import { getSalon } from '../../../src/api/salons';
 import { Stars } from '../../../src/components/Stars';
 import { Photo } from '../../../src/components/ui';
@@ -35,7 +36,10 @@ export default function SalonPage() {
     <View style={s.scroll}>
     {header}
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[s.page, { paddingBottom: space.xxl + insets.bottom }]}>
-      <Photo uri={salon.coverPhotoUrl} name={salon.name} style={s.hero} />
+      <View>
+        <Photo uri={salon.coverPhotoUrl} name={salon.name} style={s.hero} />
+        <SaveButton salonId={salon.id} name={salon.name} style={s.save} />
+      </View>
       <View style={s.body}>
         <Text style={type.title}>{salon.name}</Text>
         {salon.rating ? (
@@ -135,6 +139,7 @@ const s = themed(() => StyleSheet.create({
   screen: { flex: 1, padding: space.lg, backgroundColor: colors.background },
   scroll: { flex: 1, backgroundColor: colors.background },
   page: { paddingBottom: space.xxl },
+  save: { position: 'absolute', right: space.lg, bottom: space.lg },
   hero: { height: 230 },
   body: { padding: space.lg, gap: space.sm },
   phone: { ...type.strong, color: colors.primary, paddingVertical: space.xs },

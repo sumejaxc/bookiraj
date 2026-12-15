@@ -40,7 +40,7 @@ export type SalonDetail = SalonSummary & {
     staffComment?: string | null;
   }[];
   photos: string[];
-  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[]; rating?: number | null }[];
+  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[]; rating?: number | null; weekdays?: number[] }[];
   services: { id: string; name: string; price: number; minutes: number }[];
 };
 
@@ -115,7 +115,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       .single(),
     supabase
       .from('staff')
-      .select('id, display_name, photo_path, staff_services(service_id)')
+      .select('id, display_name, photo_path, staff_services(service_id), working_hours(weekday)')
       .eq('salon_id', id)
       .eq('active', true)
       .order('display_name'),
@@ -172,6 +172,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       id: m.id,
       name: m.display_name,
       photoUrl: m.photo_path ? publicUrl(m.photo_path) : null,
+      weekdays: ((m.working_hours ?? []) as { weekday: number }[]).map((h) => h.weekday),
       rating: average((reviews.data ?? []).flatMap((r) => (r.staff_id === m.id && r.staff_rating ? [r.staff_rating] : []))),
       serviceIds: ((m.staff_services ?? []) as { service_id: string }[])
         .map((r) => r.service_id)

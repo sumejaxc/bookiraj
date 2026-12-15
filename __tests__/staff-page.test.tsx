@@ -10,6 +10,7 @@ import en from '../src/locales/en.json';
 const mockPush = jest.fn();
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
 jest.mock('../src/api/salons', () => ({ getSalon: jest.fn(), listStaffPhotos: jest.fn() }));
+jest.mock('../src/features/auth/useSession', () => ({ useSession: () => ({ session: null, loading: false }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: 'st1', salonId: 'sal1' }),

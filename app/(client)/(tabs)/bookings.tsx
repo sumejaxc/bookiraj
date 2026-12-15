@@ -2,16 +2,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { cancelBooking, myBookings, type MyBooking } from '../../../src/api/booking';
+import { myBookings, myWaitlist, type MyBooking } from '../../../src/api/booking';
 import { useSession } from '../../../src/features/auth/useSession';
-import { rpcErrorKey } from '../../../src/lib/errors';
 import { useTabSpace } from '../../../src/lib/tabSpace';
 import { EmptyState } from '../../../src/components/EmptyState';
 import { Button } from '../../../src/components/ui';
+import { useBookingActions } from '../../../src/features/booking/actions';
 import { BookingRow, NextBooking } from '../../../src/features/booking/BookingCard';
 import { ReviewForm } from '../../../src/features/booking/ReviewForm';
+import { WaitingCard } from '../../../src/features/booking/Waiting';
+import { todayLocal } from '../../../src/lib/time';
 import { colors, radius, space, type, themed } from '../../../src/lib/theme';
 
 export default function Bookings() {
@@ -22,8 +24,10 @@ export default function Bookings() {
   const { session } = useSession();
   const uid = session?.user.id;
   const q = useQuery({ queryKey: ['my-bookings', uid], queryFn: myBookings, enabled: !!uid });
-  const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'upcoming' | 'past' | null>(null);
+  const { error, open, askCancel, bookAgain } = useBookingActions();
+  const [tab, setTab] = useState<'upcoming' | 'past' | 'cancelled' | null>(null);
+  const waitQ = useQuery({ queryKey: ['waitlist', uid], queryFn: myWaitlist, enabled: !!uid });
+  const waiting = (waitQ.data ?? []).filter((w) => w.day >= todayLocal());
 
   if (!uid) {
     return (
@@ -36,38 +40,15 @@ export default function Bookings() {
 
   const now = Date.now();
   const all = q.data ?? [];
-  const upcoming = all.filter((b) => Date.parse(b.startsAt) >= now);
-  const past = all.filter((b) => Date.parse(b.startsAt) < now).reverse();
-
-  function askCancel(b: MyBooking) {
-    Alert.alert(t('bookings.cancelTitle'), undefined, [
-      { text: t('bookings.cancelNo'), style: 'cancel' },
-      {
-        text: t('bookings.cancelYes'),
-        style: 'destructive',
-        onPress: async () => {
-          setError(null);
-          try {
-            await cancelBooking(b.id);
-          } catch (e) {
-            setError(t(`errors.${rpcErrorKey(e)}`));
-          }
-          queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
-        },
-      },
-    ]);
-  }
-
-  function bookAgain(b: MyBooking) {
-    router.push({
-      pathname: '/book/[salonId]',
-      params: { salonId: b.salonId, serviceIds: b.serviceIds.join(','), staffId: b.staffId, at: String(Date.now()) },
-    });
-  }
+  // Cancelled ones sit on their own, newest first, out of the way of the rest.
+  const cancelled = all.filter((b) => b.status === 'cancelled').reverse();
+  const kept = all.filter((b) => b.status !== 'cancelled');
+  const upcoming = kept.filter((b) => Date.parse(b.startsAt) >= now);
+  const past = kept.filter((b) => Date.parse(b.startsAt) < now).reverse();
 
   // Upcoming, unless there is nothing coming.
   const shown = tab ?? (upcoming.length || !past.length ? 'upcoming' : 'past');
-  const next = upcoming.find((b) => b.status === 'confirmed');
+  const next = upcoming[0];
 
   const actions = (b: MyBooking) =>
     b.status !== 'confirmed' ? null : b.canCancel ? (
@@ -80,7 +61,7 @@ export default function Bookings() {
       <Text style={type.muted}>{t('bookings.callSalonNoPhone')}</Text>
     );
 
-  if (q.data && all.length === 0) {
+  if (q.data && all.length === 0 && waiting.length === 0) {
     return (
       <EmptyState title={t('bookings.empty')} body={t('bookings.emptyBody')}>
         <Button label={t('bookings.find')} onPress={() => router.push('/')} />
@@ -95,7 +76,7 @@ export default function Bookings() {
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}
     >
       <View style={s.switch}>
-        {(['upcoming', 'past'] as const).map((key) => (
+        {(['upcoming', 'past', 'cancelled'] as const).map((key) => (
           <Pressable
             key={key}
             accessibilityRole="tab"
@@ -103,7 +84,7 @@ export default function Bookings() {
             style={[s.side, shown === key && s.sideOn]}
             onPress={() => setTab(key)}
           >
-            <Text style={[type.strong, shown !== key && { color: colors.textMuted }]}>{t(`bookings.${key}`)}</Text>
+            <Text style={[type.strong, shown !== key && { color: colors.textMuted }]}>{t(key === 'cancelled' ? 'bookings.cancelledTab' : `bookings.${key}`)}</Text>
           </Pressable>
         ))}
       </View>
@@ -111,11 +92,21 @@ export default function Bookings() {
       {error ? <Text style={s.error}>{error}</Text> : null}
       {q.isError ? <Text style={s.error}>{t('setup.loadFailed')}</Text> : null}
 
-      {shown === 'upcoming' ? (
+      {shown === 'cancelled' ? (
         <>
-          {next ? <NextBooking booking={next}>{actions(next)}</NextBooking> : null}
+          {cancelled.map((b) => (
+            <BookingRow key={b.id} booking={b} past onPress={() => open(b)}>
+              <Button label={t('bookings.bookAgain')} variant="soft" onPress={() => bookAgain(b)} />
+            </BookingRow>
+          ))}
+          {q.data && !cancelled.length ? <Text style={s.noneText}>{t('bookings.noCancelled')}</Text> : null}
+        </>
+      ) : shown === 'upcoming' ? (
+        <>
+          {waiting.map((w) => <WaitingCard key={w.id} entry={w} />)}
+          {next ? <NextBooking booking={next} onPress={() => open(next)}>{actions(next)}</NextBooking> : null}
           {upcoming.filter((b) => b !== next).map((b) => (
-            <BookingRow key={b.id} booking={b}>{actions(b)}</BookingRow>
+            <BookingRow key={b.id} booking={b} onPress={() => open(b)}>{actions(b)}</BookingRow>
           ))}
           {q.data && !upcoming.length ? (
             <View style={s.none}>
@@ -127,7 +118,7 @@ export default function Bookings() {
       ) : (
         <>
           {past.map((b) => (
-            <BookingRow key={b.id} booking={b} past>
+            <BookingRow key={b.id} booking={b} past onPress={() => open(b)}>
               {b.status === 'confirmed' && !b.reviewed && Date.parse(b.endsAt ?? b.startsAt) <= now ? (
                 <ReviewForm bookingId={b.id} staffName={b.staffName} onDone={() => queryClient.invalidateQueries({ queryKey: ['my-bookings'] })} />
               ) : null}

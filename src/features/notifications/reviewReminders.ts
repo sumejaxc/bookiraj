@@ -16,6 +16,17 @@ export function reminders(bookings: MyBooking[], now: number = Date.now()) {
     .filter((r) => r.at > now);
 }
 
+const BEFORE = 'before-';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Appointments far enough off to be reminded of a day ahead.
+export function dayBefore(bookings: MyBooking[], now: number = Date.now()) {
+  return bookings
+    .filter((b) => b.status === 'confirmed')
+    .map((b) => ({ id: BEFORE + b.id, at: Date.parse(b.startsAt) - DAY_MS, startsAt: b.startsAt, salon: b.salonName, staff: b.staffName }))
+    .filter((r) => r.at > now);
+}
+
 export async function askToNotify(): Promise<boolean> {
   if (!supported) return false;
   if (Platform.OS === 'android') {
@@ -26,19 +37,30 @@ export async function askToNotify(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+type Text = { title: string; body: string };
+
 // Makes the scheduled reminders match the bookings: adds new ones, drops
 // cancelled or reviewed ones. Does nothing until notifications are allowed.
-export async function syncReviewReminders(bookings: MyBooking[], text: (r: { salon: string; staff: string }) => { title: string; body: string }) {
+export async function syncReminders(
+  bookings: MyBooking[],
+  review: (r: { salon: string; staff: string }) => Text,
+  before: (r: { salon: string; staff: string; startsAt: string }) => Text,
+) {
   if (!supported || !(await Notifications.getPermissionsAsync()).granted) return;
-  const wanted = reminders(bookings);
+  const wanted = [
+    ...reminders(bookings).map((r) => ({ ...r, content: review(r) })),
+    ...dayBefore(bookings).map((r) => ({ ...r, content: before(r) })),
+  ];
   const keep = new Set(wanted.map((r) => r.id));
   for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
-    if (n.identifier.startsWith(PREFIX) && !keep.has(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    const ours = n.identifier.startsWith(PREFIX) || n.identifier.startsWith(BEFORE);
+    if (ours && !keep.has(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
   }
+  // Scheduling under the same id replaces, so a moved appointment moves its reminder.
   for (const r of wanted) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: text(r),
+      content: r.content,
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(r.at), channelId: 'default' },
     });
   }
