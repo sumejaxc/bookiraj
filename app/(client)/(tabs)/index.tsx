@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import { SaveButton } from '../../../src/features/favourites/SaveButton';
 import { distanceKm, useLocation } from '../../../src/features/location/useLocation';
 import { EMPTY_SEARCH, hourTimes, type Search, isOpen } from '../../../src/features/search/search';
 import { SearchList } from '../../../src/features/search/SearchList';
-import { CATEGORIES } from '../../../src/lib/categories';
+import { CATEGORIES, type Category } from '../../../src/lib/categories';
 import { formatKm } from '../../../src/lib/format';
 import { useTabSpace } from '../../../src/lib/tabSpace';
 import { colors, radius, space, type, themed } from '../../../src/lib/theme';
@@ -29,6 +29,13 @@ export default function Salons() {
   const [search, setSearch] = useState<Search>(EMPTY_SEARCH);
   const change = (patch: Partial<Search>) => setSearch((cur) => ({ ...cur, ...patch }));
   const [list, setList] = useState(false);
+  // Sent from Otkrij: show the list, for one kind of salon.
+  const { category, at } = useLocalSearchParams<{ category?: string; at?: string }>();
+  useEffect(() => {
+    if (!category || !(CATEGORIES as readonly string[]).includes(category)) return;
+    setSearch((cur) => ({ ...cur, category: category as Category }));
+    setList(true);
+  }, [category, at]);
   const [selected, setSelected] = useState<string | null>(null);
   const [recenter, setRecenter] = useState(0);
   // Results under the map's search bar: open while a name is being searched.

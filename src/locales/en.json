@@ -68,7 +68,8 @@
   },
   "tabs": {
     "salons": "Salons",
-    "bookings": "My bookings",
+    "bookings": "Bookings",
+    "discover": "Discover",
     "profile": "Profile",
     "calendar": "Calendar",
     "setup": "Setup"
@@ -160,7 +161,7 @@
     "allCities": "All cities",
     "services": "Services",
     "staff": "Workers",
-    "book": "Book",
+    "book": "Bookiraj",
     "minutes": "{{count}} min",
     "search": "Search salons by name",
     "map": "Map",
@@ -189,7 +190,7 @@
     "servicesLabel": "Services",
     "when": "Date and time",
     "totalLabel": "Total",
-    "confirm": "Confirm booking",
+    "confirm": "Bookiraj",
     "booked": "Booked! See you soon.",
     "myBookings": "My bookings",
     "signInToBook": "Sign in to book this time. We keep your choices.",
@@ -218,7 +219,7 @@
     "until": "until {{time}}",
     "changeTime": "Change time",
     "signInTitle": "One step left",
-    "signInAndBook": "Sign in and book",
+    "signInAndBook": "Sign in and Bookiraj",
     "createAccount": "Create an account",
     "pickService": "Pick at least one service",
     "noteTitle": "Note for the salon",
@@ -238,7 +239,12 @@
     "bookedMoment": "It's yours",
     "sureTitle": "Are you sure?",
     "sureBody": "{{salon}}, {{when}}. Total {{price}}.",
-    "sureYes": "Yes, book it"
+    "sureYes": "Yes, Bookiraj",
+    "photoHint": "Add pictures, such as the style you want. The salon sees them with your note.",
+    "addPhoto": "Add picture",
+    "removePhoto": "Remove picture",
+    "photos": "Pictures",
+    "photoFailed": "Your booking is made, but the pictures were not sent."
   },
   "bookings": {
     "upcoming": "Upcoming",
@@ -248,7 +254,7 @@
     "cancelled": "Cancelled",
     "callSalon": "To cancel, call the salon: {{phone}}",
     "callSalonNoPhone": "To cancel, please contact the salon.",
-    "bookAgain": "Book again",
+    "bookAgain": "Bookiraj again",
     "cancelTitle": "Cancel this booking?",
     "cancelYes": "Yes, cancel",
     "cancelNo": "No",
@@ -385,7 +391,8 @@
     "openNow": "Open now"
   },
   "welcome": {
-    "tagline": "Book your hairdresser, barber or beautician in a few taps."
+    "tagline": "Book your hairdresser, barber or beautician in a few taps.",
+    "enter": "Continue"
   },
   "packages": {
     "none": "This salon has no packages yet.",
@@ -405,7 +412,7 @@
   "staff": {
     "work": "Their work",
     "noWork": "No photos yet.",
-    "book": "Book with {{name}}"
+    "book": "Bookiraj with {{name}}"
   },
   "password": {
     "forgot": "Forgot your password?",
@@ -460,7 +467,20 @@
     "title": "Waiting for a time",
     "found": "A time has freed up",
     "from": "from {{time}}",
-    "book": "Book",
+    "book": "Bookiraj",
     "remove": "Stop waiting"
+  },
+  "discover": {
+    "deals": "Deals and packages",
+    "save": "Save {{amount}}",
+    "forYou": "For you",
+    "top": "Top rated",
+    "recent": "Recently viewed",
+    "empty": "No offers yet. Browse the salons on the map.",
+    "km": "{{km}} km",
+    "best": "Biggest saving",
+    "yours": "Your salons",
+    "browse": "What are you looking for?",
+    "more": "More offers"
   }
 }

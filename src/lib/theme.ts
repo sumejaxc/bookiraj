@@ -21,6 +21,8 @@ const palettes = {
     onPrimary: '#ffffff',
     danger: '#b3261e',
     tint: 'rgba(78, 42, 110, 0.13)',
+    glass: 'rgba(255, 255, 255, 0.22)',
+    glassEdge: 'rgba(255, 255, 255, 0.55)',
   },
   // Deep plum, not black; primary turns lilac so it reads on it.
   dark: {
@@ -36,6 +38,8 @@ const palettes = {
     onPrimary: '#211030',
     danger: '#ff8f85',
     tint: 'rgba(198, 163, 236, 0.22)',
+    glass: 'rgba(36, 28, 48, 0.3)',
+    glassEdge: 'rgba(255, 255, 255, 0.14)',
   },
 };
 

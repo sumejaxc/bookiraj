@@ -18,6 +18,7 @@ export type MyBooking = {
   reviewed?: boolean;
   endsAt?: string;
   note?: string | null;
+  photos?: string[];
   total?: number;
   // Each service at the price it had when booked.
   lines?: { name: string; price: number }[];
@@ -95,6 +96,37 @@ export async function createPackageBooking(a: { packageId: string; staffId: stri
   return data;
 }
 
+const MAX_PHOTOS = 3;
+
+function fileId(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+// Uploads the photos to the client's own private folder and attaches them to the booking.
+export async function attachBookingPhotos(bookingId: string, userId: string, uris: string[]): Promise<void> {
+  const paths: string[] = [];
+  for (const uri of uris.slice(0, MAX_PHOTOS)) {
+    const path = `${userId}/${fileId()}.jpg`;
+    const body = await (await fetch(uri)).arrayBuffer();
+    const { error } = await supabase.storage.from('booking-photos').upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw error;
+    paths.push(path);
+  }
+  const { error } = await supabase.rpc('set_booking_photos', { p_booking_id: bookingId, p_paths: paths });
+  if (error) throw error;
+}
+
+// The photos are private, so each is shown through a link that expires.
+export async function bookingPhotoUrls(paths: string[]): Promise<string[]> {
+  if (!paths.length) return [];
+  const { data, error } = await supabase.storage.from('booking-photos').createSignedUrls(paths, 3600);
+  if (error) throw error;
+  return (data ?? []).flatMap((d) => (d.signedUrl ? [d.signedUrl] : []));
+}
+
 export async function setBookingNote(bookingId: string, note: string): Promise<void> {
   const { error } = await supabase.rpc('set_booking_note', { p_booking_id: bookingId, p_note: note });
   if (error) throw error;
@@ -140,6 +172,7 @@ type Row = {
   starts_at: string;
   ends_at?: string;
   note?: string | null;
+  photos?: string[] | null;
   status: string;
   total_price?: number;
   packages?: { name: string } | null;
@@ -182,6 +215,7 @@ export function toMyBooking(r: Row, now: number = Date.now()): MyBooking {
     reviewed: !!one(r.reviews ?? null),
     endsAt: r.ends_at,
     note: r.note,
+    photos: r.photos ?? [],
     total: r.total_price == null ? undefined : Number(r.total_price),
     lines: lines.map((l) => ({ name: one(l.services)?.name ?? '', price: Number(l.price ?? 0) })),
     packageName: one(r.packages ?? null)?.name ?? null,
@@ -205,7 +239,7 @@ export async function myBookings(): Promise<MyBooking[]> {
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      'id, salon_id, staff_id, starts_at, ends_at, note, status, total_price, packages(name), salons(name, phone, cancel_cutoff_minutes, address, city, latitude, longitude, salon_photos(path, position)), staff(display_name, photo_path, active), booking_services(position, service_id, price, services(name)), reviews(id)',
+      'id, salon_id, staff_id, starts_at, ends_at, note, photos, status, total_price, packages(name), salons(name, phone, cancel_cutoff_minutes, address, city, latitude, longitude, salon_photos(path, position)), staff(display_name, photo_path, active), booking_services(position, service_id, price, services(name)), reviews(id)',
     )
     .eq('client_user_id', uid)
     .order('starts_at', { ascending: true });

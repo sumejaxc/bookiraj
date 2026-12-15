@@ -59,14 +59,7 @@ test('verified session on an auth screen is sent home', async () => {
   expect(mockReplace).toHaveBeenCalledWith('/');
 });
 
-test('a signed-out visitor starts on the welcome screen', async () => {
-  mocked.mockReturnValue({ session: null, loading: false });
-  await mount();
-  expect(mockReplace).toHaveBeenCalledWith('/welcome');
-});
-
-test('a shared salon link still opens for a signed-out visitor', async () => {
-  mockSegments = ['(client)', 'salon', '[id]'];
+test('the gate itself leaves a signed-out visitor where they are', async () => {
   mocked.mockReturnValue({ session: null, loading: false });
   await mount();
   expect(mockReplace).not.toHaveBeenCalled();

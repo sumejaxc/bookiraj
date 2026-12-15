@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { createBooking, createPackageBooking, getAvailableSlots, getFreeDays, setBookingNote, joinWaitlist } from '../../../src/api/booking';
+import { PhotoPicker } from '../../../src/features/booking/Photos';
+import { attachBookingPhotos, createBooking, createPackageBooking, getAvailableSlots, getFreeDays, setBookingNote, joinWaitlist } from '../../../src/api/booking';
 import { getSalon } from '../../../src/api/salons';
 import { clearAfterSignIn, setAfterSignIn } from '../../../src/features/auth/afterSignIn';
 import { useSession } from '../../../src/features/auth/useSession';
@@ -58,6 +59,8 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
   const [date, setDate] = useState<string | null>(initial.date);
   const [slot, setSlot] = useState(initial.slot);
   const [note, setNote] = useState(initial.note);
+  // Pictures stay on this phone until the booking is made; they are not kept in the draft.
+  const [photos, setPhotos] = useState<string[]>([]);
   const [step, setStep] = useState<Step>(initial.step);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -214,6 +217,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
       clearDraft();
       // The booking stands even if the note doesn't get through.
       if (note.trim()) await setBookingNote(id, note).catch(() => setError(t('booking.noteFailed')));
+      if (photos.length && session) await attachBookingPhotos(id, session.user.id, photos).catch(() => setError(t('booking.photoFailed')));
       setDoneId(id);
       // Ask here, where "we'll remind you to rate it" makes sense.
       askToNotify()
@@ -361,6 +365,8 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
               style={s.noteInput}
             />
             <Text style={s.counter}>{`${note.length}/500`}</Text>
+            <Text style={s.text}>{t('booking.photoHint')}</Text>
+            <PhotoPicker uris={photos} onChange={setPhotos} />
           </>
         ) : null}
 
@@ -371,8 +377,9 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
               <View style={{ flex: 1 }}>
                 <Text style={type.strong}>{note.trim() ? t('booking.yourNote') : t('booking.addNote')}</Text>
                 {note.trim() ? <Text style={type.body}>{note.trim()}</Text> : null}
+                {photos.length ? <Text style={type.muted}>{`${t('booking.photos')}: ${photos.length}`}</Text> : null}
               </View>
-              {note.trim() ? <Text style={s.edit}>{t('booking.editNote')}</Text> : null}
+              {note.trim() || photos.length ? <Text style={s.edit}>{t('booking.editNote')}</Text> : null}
             </Pressable>
             {!session ? (
               <View style={s.signIn}>
@@ -397,7 +404,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
       ) : null}
       {current === 'note' && slot ? (
         <View style={s.actions}>
-          <Button label={note.trim() ? t('booking.next') : t('booking.skipNote')} onPress={() => setStep('confirm')} />
+          <Button label={note.trim() || photos.length ? t('booking.next') : t('booking.skipNote')} onPress={() => setStep('confirm')} />
         </View>
       ) : null}
       {confirming ? (

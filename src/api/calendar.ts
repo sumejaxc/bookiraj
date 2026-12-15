@@ -15,6 +15,7 @@ export type CalendarBooking = {
   source: 'app' | 'manual';
   status: 'confirmed' | 'cancelled';
   note?: string | null;
+  photos?: string[];
   clientId?: string;
   // Which of this client's appointments here this is: 1 for a new client.
   visit?: number;
@@ -23,7 +24,7 @@ export type CalendarBooking = {
 export type Visit = { startsAt: string; price: number; services: string[]; staffName: string };
 
 const SELECT =
-  'id, staff_id, salon_client_id, starts_at, ends_at, note, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
+  'id, staff_id, salon_client_id, starts_at, ends_at, note, photos, source, status, salon_clients(full_name, phone), booking_services(position, service_id, services(name)), booking_busy(period)';
 
 type Row = {
   id: string;
@@ -32,6 +33,7 @@ type Row = {
   starts_at: string;
   ends_at: string;
   note?: string | null;
+  photos?: string[] | null;
   source: string;
   status: string;
   salon_clients: { full_name: string; phone: string } | null;
@@ -71,6 +73,7 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     source: r.source === 'app' ? 'app' : 'manual',
     status: r.status === 'cancelled' ? 'cancelled' : 'confirmed',
     note: r.note,
+    photos: r.photos ?? [],
     clientId: r.salon_client_id,
   };
 }

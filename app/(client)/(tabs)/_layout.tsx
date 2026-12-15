@@ -25,6 +25,7 @@ export default function ClientTabs() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.salons'), headerShown: false, tabBarIcon: icon({ ios: 'magnifyingglass', android: 'search', web: 'search' }) }} />
+      <Tabs.Screen name="discover" options={{ title: t('tabs.discover'), tabBarIcon: icon({ ios: 'sparkles', android: 'explore', web: 'explore' }) }} />
       <Tabs.Screen name="bookings" options={{ title: t('tabs.bookings'), tabBarIcon: icon({ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }) }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon({ ios: 'person', android: 'person', web: 'person' }) }} />
     </Tabs>

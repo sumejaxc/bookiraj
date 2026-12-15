@@ -23,6 +23,19 @@ export type Package = {
   serviceIds: string[];
 };
 
+export type Deal = {
+  id: string;
+  name: string;
+  price: number;
+  // What the services cost apart, and so what the package saves.
+  worth: number;
+  saving: number;
+  services: string[];
+  salonId: string;
+  salonName: string;
+  city: string | null;
+};
+
 export type SalonDetail = SalonSummary & {
   packages?: Package[];
   description: string | null;
@@ -76,6 +89,35 @@ export async function listCities(): Promise<string[]> {
     if (name) cities.set(name.toLocaleLowerCase(), name.charAt(0).toLocaleUpperCase() + name.slice(1));
   }
   return [...cities.values()].sort((a, b) => a.localeCompare(b));
+}
+
+// Packages of every salon that cost less than their services apart, best saving first.
+export async function listDeals(): Promise<Deal[]> {
+  const { data, error } = await supabase
+    .from('packages')
+    .select('id, name, price, salon_id, salons(name, city), package_services(position, services(name, price, active))')
+    .eq('active', true);
+  if (error) throw error;
+  type Row = {
+    id: string; name: string; price: number; salon_id: string;
+    salons: { name: string; city: string | null } | { name: string; city: string | null }[] | null;
+    package_services: { position: number; services: { name: string; price: number; active: boolean } | { name: string; price: number; active: boolean }[] | null }[] | null;
+  };
+  const first = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  return ((data ?? []) as unknown as Row[])
+    .flatMap((r) => {
+      const lines = [...(r.package_services ?? [])].sort((a, b) => a.position - b.position).map((l) => first(l.services));
+      // A package with a service that is gone can't be booked.
+      if (lines.length < 2 || lines.some((l) => !l || !l.active)) return [];
+      const worth = lines.reduce((sum, l) => sum + Number(l!.price), 0);
+      const salon = first(r.salons);
+      return [{
+        id: r.id, name: r.name, price: Number(r.price), worth, saving: worth - Number(r.price),
+        services: lines.map((l) => l!.name), salonId: r.salon_id, salonName: salon?.name ?? '', city: salon?.city ?? null,
+      }];
+    })
+    .filter((d) => d.saving > 0)
+    .sort((a, b) => b.saving - a.saving);
 }
 
 export async function listSalons(city?: string): Promise<SalonSummary[]> {

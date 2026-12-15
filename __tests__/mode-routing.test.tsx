@@ -111,16 +111,10 @@ test('no redirect while memberships are loading', async () => {
 test('a salon member opening the app goes to the calendar once; mode switches still work', async () => {
   mockRows = [salonRow];
   const view = await render(tree());
-  // The welcome screen plays first, then leaves for home.
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
-  await settle();
-  expect(calendarCalls()).toBe(0);
-  mockSegments = ['(client)'];
-  await view.rerender(tree());
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(salon)/calendar'));
   await view.rerender(tree());
   await settle();
-  expect(mockReplace).toHaveBeenCalledTimes(2);
+  expect(mockReplace).toHaveBeenCalledTimes(1);
   mockReplace.mockClear();
   mockReplace('/(salon)/calendar');
 

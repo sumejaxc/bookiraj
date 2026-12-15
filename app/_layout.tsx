@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { DismissKeyboard } from '../src/components/DismissKeyboard';
 import { ReviewReminders } from '../src/features/notifications/useReviewReminders';
 import { AuthGate } from '../src/features/auth/AuthGate';
+import { Intro } from '../src/features/welcome/Intro';
 import { initI18n } from '../src/lib/i18n';
 import { queryClient } from '../src/lib/queryClient';
 import { loadPreference } from '../src/lib/preferences';
@@ -45,6 +46,7 @@ export default function RootLayout() {
           <DismissKeyboard>
             <Stack key={scheme} screenOptions={{ headerShown: false }} />
           </DismissKeyboard>
+          <Intro />
         </AuthGate>
       </ThemeProvider>
     </QueryClientProvider>

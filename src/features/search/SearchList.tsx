@@ -1,7 +1,7 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SalonSummary } from '../../api/salons';
@@ -81,12 +81,13 @@ export function SearchList(p: Props) {
 
       <CategoryTiles row order={p.order} selected={search.category ? [search.category] : []} onToggle={(c) => change({ category: search.category === c ? null : c })} />
 
-      <View style={s.bar}>
+      {/* One row that scrolls, so a narrow phone never wraps it. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.bar}>
         <Chip label={t('search.openNow')} on={search.openNow} onPress={() => change({ openNow: !search.openNow })} />
         <Chip label={`${t(`search.sort.${search.sort}`)} ▾`} on={false} onPress={() => setSheet('sort')} />
         <Chip label={filters ? `${t('search.filters')} (${filters})` : t('search.filters')} on={filters > 0} onPress={() => setSheet('filters')} />
-        <Text style={[type.muted, s.count]}>{t('search.results', { count: p.salons.length })}</Text>
-      </View>
+      </ScrollView>
+      <Text style={[type.muted, s.count]}>{t('search.results', { count: p.salons.length })}</Text>
       {p.message ? <Text style={s.message}>{p.message}</Text> : null}
     </View>
   );
@@ -144,8 +145,8 @@ const s = themed(() => StyleSheet.create({
   split: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
   rule: { width: 1, backgroundColor: colors.border },
   fieldLabel: { fontSize: 12, color: colors.textMuted },
-  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },
-  count: { flex: 1, textAlign: 'right' },
+  bar: { gap: space.sm, paddingHorizontal: space.lg },
+  count: { paddingHorizontal: space.lg, marginTop: -space.sm },
   message: { ...type.body, marginHorizontal: space.lg, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   row: { paddingHorizontal: space.lg },
   done: { minHeight: 48, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

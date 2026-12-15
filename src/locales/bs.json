@@ -68,7 +68,8 @@
   },
   "tabs": {
     "salons": "Saloni",
-    "bookings": "Moje rezervacije",
+    "bookings": "Rezervacije",
+    "discover": "Otkrij",
     "profile": "Profil",
     "calendar": "Kalendar",
     "setup": "Podešavanje"
@@ -160,7 +161,7 @@
     "allCities": "Svi gradovi",
     "services": "Usluge",
     "staff": "Radnici",
-    "book": "Rezerviši",
+    "book": "Bookiraj",
     "minutes": "{{count}} min",
     "search": "Pretraži salone po nazivu",
     "map": "Mapa",
@@ -189,7 +190,7 @@
     "servicesLabel": "Usluge",
     "when": "Datum i vrijeme",
     "totalLabel": "Ukupno",
-    "confirm": "Potvrdi rezervaciju",
+    "confirm": "Bookiraj",
     "booked": "Rezervisano! Vidimo se.",
     "myBookings": "Moje rezervacije",
     "signInToBook": "Prijavite se da rezervišete ovaj termin. Vaš izbor čuvamo.",
@@ -218,7 +219,7 @@
     "until": "do {{time}}",
     "changeTime": "Promijeni termin",
     "signInTitle": "Još jedan korak",
-    "signInAndBook": "Prijavi se i rezerviši",
+    "signInAndBook": "Prijavi se i bookiraj",
     "createAccount": "Napravi račun",
     "pickService": "Izaberite bar jednu uslugu",
     "noteTitle": "Poruka salonu",
@@ -238,7 +239,12 @@
     "bookedMoment": "Termin je vaš",
     "sureTitle": "Jeste li sigurni?",
     "sureBody": "{{salon}}, {{when}}. Ukupno {{price}}.",
-    "sureYes": "Da, rezerviši"
+    "sureYes": "Da, bookiraj",
+    "photoHint": "Dodajte slike, npr. frizuru koju želite. Salon ih vidi uz napomenu.",
+    "addPhoto": "Dodaj sliku",
+    "removePhoto": "Ukloni sliku",
+    "photos": "Slike",
+    "photoFailed": "Rezervacija je napravljena, ali slike nisu poslane."
   },
   "bookings": {
     "upcoming": "Predstojeće",
@@ -248,7 +254,7 @@
     "cancelled": "Otkazano",
     "callSalon": "Za otkazivanje nazovite salon: {{phone}}",
     "callSalonNoPhone": "Za otkazivanje se obratite salonu.",
-    "bookAgain": "Rezerviši ponovo",
+    "bookAgain": "Bookiraj ponovo",
     "cancelTitle": "Otkazati ovu rezervaciju?",
     "cancelYes": "Da, otkaži",
     "cancelNo": "Ne",
@@ -385,7 +391,8 @@
     "openNow": "Otvoreno sada"
   },
   "welcome": {
-    "tagline": "Rezervišite frizera, berbera ili kozmetičara u par dodira."
+    "tagline": "Rezervišite frizera, berbera ili kozmetičara u par dodira.",
+    "enter": "Nastavi"
   },
   "packages": {
     "none": "Ovaj salon još nema pakete.",
@@ -405,7 +412,7 @@
   "staff": {
     "work": "Radovi",
     "noWork": "Još nema fotografija.",
-    "book": "Rezerviši kod: {{name}}"
+    "book": "Bookiraj kod: {{name}}"
   },
   "password": {
     "forgot": "Zaboravili ste lozinku?",
@@ -460,7 +467,20 @@
     "title": "Čekate termin",
     "found": "Oslobodio se termin",
     "from": "od {{time}}",
-    "book": "Rezerviši",
+    "book": "Bookiraj",
     "remove": "Prestani čekati"
+  },
+  "discover": {
+    "deals": "Paketi i popusti",
+    "save": "Uštedite {{amount}}",
+    "forYou": "Za vas",
+    "top": "Najbolje ocijenjeni",
+    "recent": "Nedavno gledano",
+    "empty": "Još nema ponuda. Pogledajte salone na mapi.",
+    "km": "{{km}} km",
+    "best": "Najveća ušteda",
+    "yours": "Vaši saloni",
+    "browse": "Šta tražite?",
+    "more": "Još ponuda"
   }
 }

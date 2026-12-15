@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { rememberSalon } from '../../../src/lib/recent';
 import { ScreenHeader } from '../../../src/components/ScreenHeader';
 import { SaveButton } from '../../../src/features/favourites/SaveButton';
 import { getSalon } from '../../../src/api/salons';
@@ -20,7 +22,13 @@ export default function SalonPage() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [tab, setTab] = useState<'services' | 'packages'>('services');
+  const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ['salon', id], queryFn: () => getSalon(id), enabled: !!id });
+
+  const opened = !!q.data;
+  useEffect(() => {
+    if (opened) rememberSalon(id).then(() => queryClient.invalidateQueries({ queryKey: ['recent'] }));
+  }, [opened, id, queryClient]);
 
   const header = <ScreenHeader title={t('tabs.salons')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />;
   if (q.isError) return <View style={s.scroll}>{header}<Text style={s.screen}>{t('setup.loadFailed')}</Text></View>;

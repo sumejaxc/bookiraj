@@ -13,6 +13,7 @@ import { ReviewForm } from '../../../src/features/booking/ReviewForm';
 import { WhoAndWhere } from '../../../src/features/booking/VisitParts';
 import { formatKm } from '../../../src/lib/format';
 import { colors, fonts, radius, space, themed, type } from '../../../src/lib/theme';
+import { BookingPhotos } from '../../../src/features/booking/Photos';
 import { dateParts, localDate, localDateLabel, localTime } from '../../../src/lib/time';
 
 // One of the client's appointments: when, with whom, where and what it costs.
@@ -97,6 +98,7 @@ export default function Appointment() {
             <Text style={s.noteText}>{b.note}</Text>
           </View>
         ) : null}
+        {b.photos?.length ? <BookingPhotos paths={b.photos} /> : null}
 
         {!cancelled && !past ? (
           <>

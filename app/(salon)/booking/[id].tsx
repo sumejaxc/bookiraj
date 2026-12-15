@@ -20,6 +20,7 @@ import { useMode } from '../../../src/features/mode/useMode';
 import { formatKm } from '../../../src/lib/format';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { colors, fonts, space, themed, type } from '../../../src/lib/theme';
+import { BookingPhotos } from '../../../src/features/booking/Photos';
 import { localDate, localDateLabel, localTime } from '../../../src/lib/time';
 
 // `at` is a per-open nonce so each open starts fresh even on a still-mounted hidden tab.
@@ -148,6 +149,7 @@ function Detail({ id }: { id: string }) {
                 <Text style={s.noteText}>{b.note}</Text>
               </View>
             ) : null}
+            {b.photos?.length ? <BookingPhotos paths={b.photos} /> : null}
             {past.length ? (
               <Panel>
                 <Text style={type.heading}>{t('calendar.pastVisits')}</Text>

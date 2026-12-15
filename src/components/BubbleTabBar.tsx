@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { Tabs } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -5,16 +6,17 @@ import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT } from '../lib/tabSpace';
-import { colors, radius, space, themed } from '../lib/theme';
+import { colors, radius, space, themed, useScheme } from '../lib/theme';
 
 type Props = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0] & { shown?: string[] };
 
-const SHOWN = ['index', 'bookings', 'profile'];
+const SHOWN = ['index', 'discover', 'bookings', 'profile'];
 const PAD = 5;
 
 // A floating bar with a bubble under the current tab. Tap a tab, or hold and drag the bubble.
 export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown = SHOWN }: Props) {
   const insets = useSafeAreaInsets();
+  const scheme = useScheme();
   const [width, setWidth] = useState(0);
   const routes = state.routes.filter((r) => shown.includes(r.name));
   // Screens without a tab of their own belong to the first one.
@@ -72,12 +74,14 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
   if (style?.display === 'none') return null;
 
   const glass = isLiquidGlassAvailable();
-  const Bar = glass ? GlassView : View;
+  const Bar = glass ? GlassView : BlurView;
+  // Without Apple's glass, frosted: the screen blurs behind a see-through bar.
+  const frost = glass ? {} : { tint: scheme === 'dark' ? ('systemUltraThinMaterialDark' as const) : ('systemUltraThinMaterialLight' as const), intensity: 100 };
 
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: Math.max(insets.bottom, 12) }]}>
       <View {...drag.panHandlers}>
-      <Bar style={[s.bar, !glass && s.solid]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <Bar {...frost} style={[s.bar, !glass && s.solid]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {slot ? <Animated.View style={[s.bubble, { width: slot, transform: [{ translateX: x }, { scale: held === null ? 1 : 1.08 }] }]} /> : null}
         {routes.map((route, i) => {
           const { options } = descriptors[route.key];
@@ -106,7 +110,7 @@ export function BubbleTabBar({ state, descriptors, emitter, navigateToTab, shown
 const s = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: space.lg, right: space.lg },
   bar: { flexDirection: 'row', height: TAB_BAR_HEIGHT, padding: PAD, borderRadius: radius.pill },
-  solid: { backgroundColor: colors.background, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, boxShadow: '0 8px 24px rgba(33, 26, 41, 0.18)' },
+  solid: { overflow: 'hidden', backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassEdge, boxShadow: '0 10px 30px rgba(33, 26, 41, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.2)' },
   bubble: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill, backgroundColor: colors.tint },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11, fontWeight: '700' },
