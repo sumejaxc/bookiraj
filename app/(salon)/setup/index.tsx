@@ -46,6 +46,7 @@ export default function SetupIndex() {
         <MenuRow icon={{ ios: 'scissors', android: 'content_cut', web: 'content_cut' }} label={t('setup.services')} onPress={go('services')} />
         <MenuRow icon={{ ios: 'gift', android: 'redeem', web: 'redeem' }} label={t('setup.packages')} onPress={go('packages')} />
         <MenuRow icon={{ ios: 'person.2', android: 'group', web: 'group' }} label={t('setup.staff')} onPress={go('staff')} />
+        <MenuRow icon={{ ios: 'person.crop.circle', android: 'contacts', web: 'contacts' }} label={t('setup.clients')} onPress={go('clients')} />
         <MenuRow icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }} label={t('setup.hours')} onPress={go('hours')} />
       </Menu>
       {ownStaffId ? <TimeOffPanel staffId={ownStaffId} /> : null}

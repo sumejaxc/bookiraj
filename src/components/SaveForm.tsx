@@ -60,11 +60,14 @@ export function SavedToast({ savedAt }: { savedAt?: number | null }) {
   useEffect(() => {
     if (!savedAt) return;
     setShown(true);
-    Animated.sequence([
+    const run = Animated.sequence([
       Animated.spring(drop, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 8 }),
       Animated.delay(1600),
       Animated.timing(drop, { toValue: 0, duration: 220, useNativeDriver: true }),
-    ]).start(() => setShown(false));
+    ]);
+    run.start(({ finished }) => finished && setShown(false));
+    // Leaving the screen (or saving again) ends it, so nothing runs on after it.
+    return () => run.stop();
   }, [savedAt, drop]);
   if (!shown) return null;
   return (

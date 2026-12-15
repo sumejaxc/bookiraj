@@ -172,7 +172,9 @@
     "changePhoto": "Change photo",
     "worker": "Worker",
     "salonPhotosHint": "The first photo is the cover in search and on the map.",
-    "cover": "Cover"
+    "cover": "Cover",
+    "clients": "Clients",
+    "client": "Client"
   },
   "salons": {
     "empty": "No salons found.",
@@ -546,5 +548,26 @@
     "remove": "Remove",
     "removeTitle": "Remove time off?",
     "off": "Away"
+  },
+  "clients": {
+    "title": "Clients",
+    "search": "Search name or phone number",
+    "total": "Clients in total: {{count}}",
+    "lastVisit": "Last visit {{date}}",
+    "nextVisit": "Next {{date}}",
+    "noVisits": "No visits yet",
+    "visitsCount": "Visits: {{count}}",
+    "visits": "Visits",
+    "spent": "Spent",
+    "since": "Client since",
+    "cancelled": "Cancelled",
+    "upcoming": "Upcoming",
+    "history": "History",
+    "noHistory": "No visits yet.",
+    "call": "Call",
+    "none": "Clients show up here as soon as someone books.",
+    "noMatch": "No results.",
+    "inApp": "Uses the app",
+    "loadFailed": "Couldn't load clients."
   }
 }

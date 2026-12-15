@@ -172,7 +172,9 @@
     "changePhoto": "Promijeni sliku",
     "worker": "Radnik",
     "salonPhotosHint": "Prva slika je naslovna u pretrazi i na mapi.",
-    "cover": "Naslovna"
+    "cover": "Naslovna",
+    "clients": "Klijenti",
+    "client": "Klijent"
   },
   "salons": {
     "empty": "Nema pronađenih salona.",
@@ -546,5 +548,26 @@
     "remove": "Ukloni",
     "removeTitle": "Ukloniti odsustvo?",
     "off": "Odsutan"
+  },
+  "clients": {
+    "title": "Klijenti",
+    "search": "Traži ime ili broj telefona",
+    "total": "Ukupno klijenata: {{count}}",
+    "lastVisit": "Zadnja posjeta {{date}}",
+    "nextVisit": "Sljedeća {{date}}",
+    "noVisits": "Još nema posjeta",
+    "visitsCount": "Posjeta: {{count}}",
+    "visits": "Posjeta",
+    "spent": "Potrošeno",
+    "since": "Klijent od",
+    "cancelled": "Otkazano",
+    "upcoming": "Predstojeće",
+    "history": "Historija",
+    "noHistory": "Još nema posjeta.",
+    "call": "Nazovi",
+    "none": "Klijenti će se ovdje pojaviti čim neko rezerviše termin.",
+    "noMatch": "Nema rezultata.",
+    "inApp": "Koristi aplikaciju",
+    "loadFailed": "Klijenti se nisu učitali."
   }
 }
