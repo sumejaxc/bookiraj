@@ -174,7 +174,8 @@
     "salonPhotosHint": "The first photo is the cover in search and on the map.",
     "cover": "Cover",
     "clients": "Clients",
-    "client": "Client"
+    "client": "Client",
+    "stats": "Statistics"
   },
   "salons": {
     "empty": "No salons found.",
@@ -569,5 +570,29 @@
     "noMatch": "No results.",
     "inApp": "Uses the app",
     "loadFailed": "Couldn't load clients."
+  },
+  "stats": {
+    "title": "Statistics",
+    "week": "Week",
+    "month": "Month",
+    "quarter": "3 months",
+    "income": "Income",
+    "bookings": "Bookings",
+    "cancelled": "Cancelled",
+    "newClients": "New clients",
+    "upPct": "+{{pct}}% vs {{when}}",
+    "downPct": "−{{pct}}% vs {{when}}",
+    "same": "Same as {{when}}",
+    "fresh": "First data, nothing to compare",
+    "vsWeek": "last week",
+    "vsMonth": "last month",
+    "vsQuarter": "the 3 months before",
+    "byDay": "By day of the week",
+    "busiest": "Busiest day: {{day}}",
+    "byStaff": "Workers",
+    "empty": "No bookings in this period yet.",
+    "note": "Income counts visits that have already happened.",
+    "loadFailed": "Couldn't load statistics.",
+    "bookingsShort": "bookings"
   }
 }

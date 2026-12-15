@@ -174,7 +174,8 @@
     "salonPhotosHint": "Prva slika je naslovna u pretrazi i na mapi.",
     "cover": "Naslovna",
     "clients": "Klijenti",
-    "client": "Klijent"
+    "client": "Klijent",
+    "stats": "Statistika"
   },
   "salons": {
     "empty": "Nema pronađenih salona.",
@@ -569,5 +570,29 @@
     "noMatch": "Nema rezultata.",
     "inApp": "Koristi aplikaciju",
     "loadFailed": "Klijenti se nisu učitali."
+  },
+  "stats": {
+    "title": "Statistika",
+    "week": "Sedmica",
+    "month": "Mjesec",
+    "quarter": "3 mjeseca",
+    "income": "Zarada",
+    "bookings": "Rezervacije",
+    "cancelled": "Otkazano",
+    "newClients": "Novi klijenti",
+    "upPct": "+{{pct}}% u odnosu na {{when}}",
+    "downPct": "−{{pct}}% u odnosu na {{when}}",
+    "same": "Isto kao {{when}}",
+    "fresh": "Prvi podaci, nema poređenja",
+    "vsWeek": "prošlu sedmicu",
+    "vsMonth": "prošli mjesec",
+    "vsQuarter": "prethodna 3 mjeseca",
+    "byDay": "Po danima",
+    "busiest": "Najprometniji dan: {{day}}",
+    "byStaff": "Radnici",
+    "empty": "Još nema rezervacija u ovom periodu.",
+    "note": "Zarada se računa za završene posjete.",
+    "loadFailed": "Statistika se nije učitala.",
+    "bookingsShort": "rez."
   }
 }
