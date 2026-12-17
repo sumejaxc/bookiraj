@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { clientHistory } from '../../../src/api/clients';
+import { clientHistory, saveClientNotes } from '../../../src/api/clients';
 import { Page, Panel } from '../../../src/components/Panel';
-import { Photo } from '../../../src/components/ui';
+import { Button, Photo } from '../../../src/components/ui';
 import { useMode } from '../../../src/features/mode/useMode';
 import { formatKm } from '../../../src/lib/format';
 import { colors, radius, space, themed, type } from '../../../src/lib/theme';
@@ -22,11 +23,12 @@ export default function Client() {
   if (q.isError) return <Page><Text style={s.empty}>{t('clients.loadFailed')}</Text></Page>;
   if (!q.data) return <View style={s.blank} />;
 
-  const { name, phone, since, photoUrl, visits } = q.data;
+  const { name, phone, since, photoUrl, notes, visits } = q.data;
   const now = Date.now();
-  const done = visits.filter((v) => v.status === 'confirmed' && Date.parse(v.startsAt) < now);
+  const done = visits.filter((v) => v.status === 'confirmed' && !v.noShow && Date.parse(v.startsAt) < now);
   const upcoming = visits.filter((v) => v.status === 'confirmed' && Date.parse(v.startsAt) >= now).reverse();
   const cancelled = visits.filter((v) => v.status === 'cancelled').length;
+  const noShows = visits.filter((v) => v.noShow).length;
   const spent = done.reduce((n, v) => n + v.price, 0);
   const past = visits.filter((v) => !upcoming.includes(v));
 
@@ -34,14 +36,14 @@ export default function Client() {
   const row = (v: (typeof visits)[number]) => (
     <Pressable key={v.id} accessibilityRole="button" style={s.visit} onPress={() => open(v.id)}>
       <View style={s.when}>
-        <Text style={s.date}>{localDateLabel(v.startsAt)}</Text>
+        <Text style={s.date} numberOfLines={1} adjustsFontSizeToFit>{localDateLabel(v.startsAt)}</Text>
         <Text style={s.time}>{localTime(v.startsAt)}</Text>
       </View>
       <View style={s.what}>
         <Text style={[s.services, v.status === 'cancelled' && s.struck]} numberOfLines={2}>{v.services.join(', ') || '—'}</Text>
         <Text style={type.muted} numberOfLines={1}>{v.staffName}</Text>
       </View>
-      {v.status === 'cancelled' ? <Text style={s.chip}>{t('clients.cancelled')}</Text> : <Text style={s.price}>{formatKm(v.price)}</Text>}
+      {v.status === 'cancelled' ? <Text style={s.chip}>{t('clients.cancelled')}</Text> : v.noShow ? <Text style={[s.chip, s.noShowChip]}>{t('calendar.noShow')}</Text> : <Text style={s.price}>{formatKm(v.price)}</Text>}
     </Pressable>
   );
 
@@ -62,12 +64,57 @@ export default function Client() {
         <Stat value={localDateLabel(since)} label={t('clients.since')} />
       </View>
       {cancelled ? <Text style={type.muted}>{`${t('clients.cancelled')}: ${cancelled}`}</Text> : null}
+      {noShows ? <Text style={[type.strong, { color: colors.danger }]}>{t('clients.noShows', { count: noShows })}</Text> : null}
+
+      <ClientNotes key={`${id}|${notes ?? ''}`} salonId={salonId!} clientId={id} notes={notes} />
 
       {upcoming.length ? <Panel title={t('clients.upcoming')}>{upcoming.map(row)}</Panel> : null}
       <Panel title={t('clients.history')}>
         {past.length ? past.map(row) : <Text style={type.muted}>{t('clients.noHistory')}</Text>}
       </Panel>
     </Page>
+  );
+}
+
+// What the salon wants to remember about this client; only its hairdressers see it.
+function ClientNotes({ salonId, clientId, notes }: { salonId: string; clientId: string; notes: string | null }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [text, setText] = useState(notes ?? '');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const changed = text.trim() !== (notes ?? '').trim();
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await saveClientNotes(salonId, clientId, text);
+      await queryClient.invalidateQueries({ queryKey: ['client', salonId, clientId] });
+      setMessage({ text: t('clients.notesSaved') });
+    } catch {
+      setMessage({ text: t('clients.notesFailed'), bad: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title={t('clients.notes')}>
+      <Text style={type.muted}>{t('clients.notesHint')}</Text>
+      <TextInput
+        accessibilityLabel={t('clients.notes')}
+        value={text}
+        onChangeText={(v) => { setText(v); setMessage(null); }}
+        placeholder={t('clients.notesPlaceholder')}
+        placeholderTextColor={colors.placeholder}
+        multiline
+        maxLength={2000}
+        style={s.notes}
+      />
+      {message ? <Text style={message.bad ? s.noteError : type.strong}>{message.text}</Text> : null}
+      <Button label={t('clients.notesSave')} disabled={!changed || busy} onPress={save} />
+    </Panel>
   );
 }
 
@@ -93,12 +140,15 @@ const s = themed(() => StyleSheet.create({
   stat: { flex: 1, backgroundColor: colors.background, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.sm, alignItems: 'center', gap: 2 },
   statValue: { fontSize: 20, fontWeight: '800', color: colors.text },
   visit: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
-  when: { width: 84 },
+  when: { width: 108 },
   date: { fontSize: 15, fontWeight: '800', color: colors.text },
   time: { fontSize: 14, color: colors.textMuted },
   what: { flex: 1, gap: 1 },
   services: { fontSize: 15, fontWeight: '600', color: colors.text },
   struck: { textDecorationLine: 'line-through', color: colors.textMuted },
   price: { fontSize: 15, fontWeight: '800', color: colors.primary },
+  notes: { minHeight: 120, textAlignVertical: 'top', borderRadius: radius.md, backgroundColor: colors.page, padding: space.md, fontSize: 16, color: colors.text },
+  noteError: { ...type.strong, color: colors.danger },
+  noShowChip: { backgroundColor: colors.danger, color: '#fff' },
   chip: { overflow: 'hidden', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: colors.tint, color: colors.text, fontSize: 13, fontWeight: '700' },
 }));

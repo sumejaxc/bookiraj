@@ -13,7 +13,7 @@ export type ClientSummary = {
   cancelled: number;
 };
 
-export type ClientVisit = { id: string; startsAt: string; status: string; price: number; services: string[]; staffName: string };
+export type ClientVisit = { id: string; startsAt: string; status: string; noShow: boolean; price: number; services: string[]; staffName: string };
 
 const iso = (v: string | null) => (v ? new Date(v).toISOString() : null);
 
@@ -56,18 +56,19 @@ type Row = {
   id: string;
   starts_at: string;
   status: string;
+  no_show_at?: string | null;
   total_price: number;
   staff: { display_name: string } | { display_name: string }[] | null;
   booking_services: { position: number; services: { name: string } | { name: string }[] | null }[] | null;
 };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export async function clientHistory(salonId: string, clientId: string): Promise<{ name: string; phone: string; since: string; photoUrl: string | null; visits: ClientVisit[] }> {
+export async function clientHistory(salonId: string, clientId: string): Promise<{ name: string; phone: string; since: string; photoUrl: string | null; notes: string | null; visits: ClientVisit[] }> {
   const [client, bookings] = await Promise.all([
-    supabase.from('salon_clients').select('full_name, phone, created_at').eq('id', clientId).eq('salon_id', salonId).single(),
+    supabase.from('salon_clients').select('full_name, phone, created_at, notes').eq('id', clientId).eq('salon_id', salonId).single(),
     supabase
       .from('bookings')
-      .select('id, starts_at, status, total_price, staff(display_name), booking_services(position, services(name))')
+      .select('id, starts_at, status, no_show_at, total_price, staff(display_name), booking_services(position, services(name))')
       .eq('salon_id', salonId)
       .eq('salon_client_id', clientId)
       .order('starts_at', { ascending: false })
@@ -79,6 +80,7 @@ export async function clientHistory(salonId: string, clientId: string): Promise<
     id: r.id,
     startsAt: new Date(r.starts_at).toISOString(),
     status: r.status,
+    noShow: !!r.no_show_at,
     price: Number(r.total_price),
     staffName: one(r.staff)?.display_name ?? '',
     services: [...(r.booking_services ?? [])].sort((a, b) => a.position - b.position).map((l) => one(l.services)?.name ?? '').filter(Boolean),
@@ -91,5 +93,11 @@ export async function clientHistory(salonId: string, clientId: string): Promise<
   } catch {
     photoUrl = null;
   }
-  return { name: client.data.full_name, phone: client.data.phone, since: new Date(client.data.created_at).toISOString(), photoUrl, visits };
+  return { name: client.data.full_name, phone: client.data.phone, since: new Date(client.data.created_at).toISOString(), photoUrl, notes: client.data.notes, visits };
+}
+
+// The salon's private notes on a client; only members of the salon can read or change them.
+export async function saveClientNotes(salonId: string, clientId: string, notes: string): Promise<void> {
+  const { error } = await supabase.from('salon_clients').update({ notes: notes.trim() || null }).eq('id', clientId).eq('salon_id', salonId);
+  if (error) throw error;
 }

@@ -1,4 +1,5 @@
 import type { CalendarBooking } from '../src/api/calendar';
+import { workSpans } from '../src/features/calendar/DayView';
 import { layoutDay, moveSlots } from '../src/features/calendar/layoutDay';
 
 // 2027-03-01 is winter time in Sarajevo (UTC+1): 09:00Z is 10:00 local.
@@ -20,23 +21,26 @@ const colouring = (over: Partial<CalendarBooking> = {}): CalendarBooking => ({
   ...over,
 });
 
-test('a colouring at 10:00 draws busy, wait, busy in its hairdresser column', () => {
+test('a colouring at 10:00 is one card from its first to its last busy minute', () => {
   expect(layoutDay([colouring()], ['amra', 'belma'], '09:00', '20:00', 1)).toEqual([
-    {
-      staffId: 'amra',
-      blocks: [
-        { bookingId: 'b1', top: 60, height: 30, kind: 'busy' },
-        { bookingId: 'b1', top: 90, height: 30, kind: 'wait' },
-        { bookingId: 'b1', top: 120, height: 20, kind: 'busy' },
-      ],
-    },
+    { staffId: 'amra', blocks: [{ bookingId: 'b1', top: 60, height: 80, nested: false }] },
     { staffId: 'belma', blocks: [] },
   ]);
 });
 
-test('pxPerMinute scales the blocks', () => {
+test('a booking that starts inside another is marked nested and drawn after', () => {
+  const inWait = colouring({
+    id: 'b2',
+    startsAt: '2027-03-01T09:30:00.000Z',
+    busy: [{ start: '2027-03-01T09:30:00.000Z', end: '2027-03-01T09:50:00.000Z' }],
+  });
+  const [amra] = layoutDay([inWait, colouring()], ['amra'], '09:00', '20:00', 1);
+  expect(amra.blocks.map((b) => [b.bookingId, b.nested])).toEqual([['b1', false], ['b2', true]]);
+});
+
+test('pxPerMinute scales the card', () => {
   const [amra] = layoutDay([colouring()], ['amra'], '09:00', '20:00', 2);
-  expect(amra.blocks[0]).toEqual({ bookingId: 'b1', top: 120, height: 60, kind: 'busy' });
+  expect(amra.blocks[0]).toMatchObject({ top: 120, height: 160 });
 });
 
 test('cancelled bookings produce no blocks', () => {
@@ -45,13 +49,9 @@ test('cancelled bookings produce no blocks', () => {
   ]);
 });
 
-test('blocks are clipped to the visible day', () => {
+test('cards are clipped to the visible day', () => {
   const [amra] = layoutDay([colouring()], ['amra'], '10:15', '11:10', 1);
-  expect(amra.blocks).toEqual([
-    { bookingId: 'b1', top: 0, height: 15, kind: 'busy' },
-    { bookingId: 'b1', top: 15, height: 30, kind: 'wait' },
-    { bookingId: 'b1', top: 45, height: 10, kind: 'busy' },
-  ]);
+  expect(amra.blocks).toEqual([{ bookingId: 'b1', top: 0, height: 55, nested: false }]);
 });
 
 test('moveSlots offers any free start in the day window, ignoring the booking itself', () => {
@@ -81,4 +81,15 @@ test('on the spring-forward day the window keeps wall-clock times', () => {
   expect(col.blocks[0]).toMatchObject({ top: 60, height: 30 });
   const slots = moveSlots(b, [b], ['amra'], '2027-03-28', '09:00', '10:00', 15);
   expect(slots[0].startsAt).toBe('2027-03-28T07:00:00.000Z');
+});
+
+test('workSpans greys what is outside the working hours and labels the break between two stretches', () => {
+  const rows = [{ from: '09:00', to: '12:00' }, { from: '13:00', to: '17:00' }];
+  expect(workSpans(rows, 7 * 60, 22 * 60)).toEqual([
+    { from: 420, to: 540, label: false },
+    { from: 720, to: 780, label: true },
+    { from: 1020, to: 1320, label: false },
+  ]);
+  // A day without working hours is grey all through.
+  expect(workSpans([], 420, 1320)).toEqual([{ from: 420, to: 1320, label: false }]);
 });

@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {"note": string | null,
-                    "cancelled_at": string | null,"cancelled_by": string | null,"client_user_id": string | null,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"reminder_queued_at": string | null,"salon_client_id": string,"salon_id": string,"source": string,"staff_id": string,"starts_at": string,"status": string,"total_price": number
+                    "cancelled_at": string | null,"cancelled_by": string | null,"client_user_id": string | null,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"no_show_at": string | null,"reminder_queued_at": string | null,"salon_client_id": string,"salon_id": string,"source": string,"staff_id": string,"starts_at": string,"status": string,"total_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"reminder_queued_at"?: string | null,"salon_client_id": string,"salon_id": string,"source": string,"staff_id": string,"starts_at": string,"status"?: string,"total_price": number
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"no_show_at"?: string | null,"reminder_queued_at"?: string | null,"salon_client_id": string,"salon_id": string,"source": string,"staff_id": string,"starts_at": string,"status"?: string,"total_price": number
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"reminder_queued_at"?: string | null,"salon_client_id"?: string,"salon_id"?: string,"source"?: string,"staff_id"?: string,"starts_at"?: string,"status"?: string,"total_price"?: number
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"no_show_at"?: string | null,"reminder_queued_at"?: string | null,"salon_client_id"?: string,"salon_id"?: string,"source"?: string,"staff_id"?: string,"starts_at"?: string,"status"?: string,"total_price"?: number
                   }
                   Relationships: [
                     {
@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"salon_clients": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"phone": string,"salon_id": string,"user_id": string | null
+                    "created_at": string,"full_name": string,"id": string,"notes": string | null,"phone": string,"salon_id": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id"?: string,"phone": string,"salon_id": string,"user_id"?: string | null
+                    "created_at"?: string,"full_name": string,"id"?: string,"notes"?: string | null,"phone": string,"salon_id": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string,"salon_id"?: string,"user_id"?: string | null
+                    "created_at"?: string,"full_name"?: string,"id"?: string,"notes"?: string | null,"phone"?: string,"salon_id"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -217,14 +217,14 @@ isOneToOne: true
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"category": string | null,"cleanup_minutes": number,"featured": boolean,"finish_minutes": number,"id": string,"name": string,"price": number,"salon_id": string,"wait_minutes": number,"work_minutes": number
+                    "active": boolean,"category": string | null,"cleanup_minutes": number,"color": string | null,"featured": boolean,"finish_minutes": number,"id": string,"name": string,"price": number,"salon_id": string,"wait_minutes": number,"work_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name": string,"price": number,"salon_id": string,"wait_minutes"?: number,"work_minutes": number
+                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"color"?: string | null,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name": string,"price": number,"salon_id": string,"wait_minutes"?: number,"work_minutes": number
                   }
                   Update: {
-                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name"?: string,"price"?: number,"salon_id"?: string,"wait_minutes"?: number,"work_minutes"?: number
+                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"color"?: string | null,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name"?: string,"price"?: number,"salon_id"?: string,"wait_minutes"?: number,"work_minutes"?: number
                   }
                   Relationships: [
                     {
@@ -363,6 +363,9 @@ isOneToOne: false
                            },
 "cancel_booking":
 { Args: { "p_booking_id": string }; Returns: undefined
+                           },
+"set_no_show":
+{ Args: { "p_booking_id": string,"p_no_show": boolean }; Returns: undefined
                            },
 "claim_staff_invites":
 { Args: Record<PropertyKey, never>; Returns: number

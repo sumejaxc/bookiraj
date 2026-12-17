@@ -76,7 +76,10 @@
     "discover": "Otkrij",
     "profile": "Profil",
     "calendar": "Kalendar",
-    "setup": "Podešavanje"
+    "setup": "Podešavanje",
+    "clients": "Klijenti",
+    "team": "Tim",
+    "more": "Više"
   },
   "setup": {
     "title": "Postavke salona",
@@ -182,7 +185,19 @@
     "samePrice": "Ista cijena",
     "workerPrice": "Cijena radnika",
     "addMore": "Dodaj",
-    "addFirstPhoto": "Dodajte prvu fotografiju"
+    "addFirstPhoto": "Dodajte prvu fotografiju",
+    "serviceColor": "Boja u kalendaru",
+    "breakTitle": "Pauza za sve",
+    "breakHint": "Ovo vrijeme se izuzima iz radnog vremena svih, pa se u tom periodu niko ne može rezervisati.",
+    "applyBreak": "Primijeni na sve frizere",
+    "breakDone": "Pauza je dodana svima.",
+    "breakSaveFirst": "Prvo sačuvaj izmjene.",
+    "workerHistory": "Historija",
+    "workerHistoryHint": "Ovo vidiš samo ti, vlasnik.",
+    "workerDone": "Termini",
+    "workerIncome": "Prihod",
+    "workerNoHistory": "Još nema termina.",
+    "showMore": "Prikaži više"
   },
   "salons": {
     "empty": "Nema pronađenih salona.",
@@ -330,7 +345,6 @@
     "call": "Nazovi klijenta",
     "firstVisit": "Prvi dolazak",
     "visitNumber": "{{n}}. dolazak",
-    "newClient": "novi",
     "pastVisits": "Prethodni termini",
     "countNew": "Termina: {{total}}, novih klijenata: {{fresh}}",
     "moveShort": "Pomjeri",
@@ -348,7 +362,12 @@
     "gridView": "Mreža",
     "everyone": "Svi",
     "prevMonth": "Prethodni mjesec",
-    "nextMonth": "Sljedeći mjesec"
+    "nextMonth": "Sljedeći mjesec",
+    "noShow": "Nije došao/la",
+    "noShowShort": "Nije došao/la",
+    "noShowUndo": "Poništi",
+    "viewDay": "Dan",
+    "viewThree": "3 dana"
   },
   "reviews": {
     "title": "Recenzije",
@@ -585,7 +604,14 @@
     "none": "Klijenti će se ovdje pojaviti čim neko rezerviše termin.",
     "noMatch": "Nema rezultata.",
     "inApp": "Koristi aplikaciju",
-    "loadFailed": "Klijenti se nisu učitali."
+    "loadFailed": "Klijenti se nisu učitali.",
+    "noShows": "Nije došao/la: {{count}}",
+    "notes": "Bilješke",
+    "notesHint": "Ovo vide samo frizeri salona: boje, preferencije, šta obično rade.",
+    "notesPlaceholder": "npr. boja 6.1 sa 6% oksidantom, bez amonijaka",
+    "notesSave": "Sačuvaj bilješke",
+    "notesSaved": "Sačuvano",
+    "notesFailed": "Bilješke nisu sačuvane."
   },
   "stats": {
     "title": "Statistika",

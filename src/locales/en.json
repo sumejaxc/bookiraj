@@ -76,7 +76,10 @@
     "discover": "Discover",
     "profile": "Profile",
     "calendar": "Calendar",
-    "setup": "Setup"
+    "setup": "Setup",
+    "clients": "Clients",
+    "team": "Team",
+    "more": "More"
   },
   "setup": {
     "title": "Salon setup",
@@ -182,7 +185,19 @@
     "samePrice": "Same price",
     "workerPrice": "Worker's price",
     "addMore": "Add",
-    "addFirstPhoto": "Add your first photo"
+    "addFirstPhoto": "Add your first photo",
+    "serviceColor": "Colour in the calendar",
+    "breakTitle": "Break for everyone",
+    "breakHint": "Cuts this time out of everyone's working hours, so nobody can be booked then.",
+    "applyBreak": "Apply to all hairdressers",
+    "breakDone": "Break added for everyone.",
+    "breakSaveFirst": "Save your changes first.",
+    "workerHistory": "History",
+    "workerHistoryHint": "Only you, the owner, see this.",
+    "workerDone": "Appointments",
+    "workerIncome": "Income",
+    "workerNoHistory": "No appointments yet.",
+    "showMore": "Show more"
   },
   "salons": {
     "empty": "No salons found.",
@@ -330,7 +345,6 @@
     "call": "Call the client",
     "firstVisit": "First visit",
     "visitNumber": "Visit number {{n}}",
-    "newClient": "new",
     "pastVisits": "Earlier appointments",
     "countNew": "Appointments: {{total}}, new clients: {{fresh}}",
     "moveShort": "Move",
@@ -348,7 +362,12 @@
     "gridView": "Grid",
     "everyone": "Everyone",
     "prevMonth": "Previous month",
-    "nextMonth": "Next month"
+    "nextMonth": "Next month",
+    "noShow": "No-show",
+    "noShowShort": "No-show",
+    "noShowUndo": "Undo no-show",
+    "viewDay": "Day",
+    "viewThree": "3 days"
   },
   "reviews": {
     "title": "Reviews",
@@ -585,7 +604,14 @@
     "none": "Clients show up here as soon as someone books.",
     "noMatch": "No results.",
     "inApp": "Uses the app",
-    "loadFailed": "Couldn't load clients."
+    "loadFailed": "Couldn't load clients.",
+    "noShows": "No-shows: {{count}}",
+    "notes": "Notes",
+    "notesHint": "Only the salon's hairdressers see this: colours, preferences, what they usually have.",
+    "notesPlaceholder": "E.g. colour 6.1 with 6% developer, no ammonia",
+    "notesSave": "Save notes",
+    "notesSaved": "Saved",
+    "notesFailed": "Couldn't save the notes."
   },
   "stats": {
     "title": "Statistics",

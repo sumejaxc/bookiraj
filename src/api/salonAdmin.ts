@@ -12,6 +12,8 @@ export type ServiceInput = {
   waitMinutes: number;
   finishMinutes: number;
   cleanupMinutes: number;
+  // Its colour on the calendar; empty lets the app choose.
+  color?: string | null;
   staffIds: string[];
   // A group heading such as "Šišanje", and whether it goes first on the salon's page.
   category?: string | null;
@@ -130,6 +132,7 @@ export async function saveService(input: ServiceInput): Promise<string> {
     cleanup_minutes: input.cleanupMinutes,
     category: input.category?.trim().slice(0, 40) || null,
     featured: !!input.featured,
+    color: input.color ?? null,
   };
   const { data, error } = await supabase
     .from('services')

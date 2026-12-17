@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { Alert } from 'react-native';
 
-import Worker from '../app/(salon)/setup/worker';
+import Worker from '../app/(salon)/team/worker';
 import { removeStaff, saveStaff } from '../src/api/salonAdmin';
 import { initI18n } from '../src/lib/i18n';
 import en from '../src/locales/en.json';
@@ -18,9 +18,11 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: () => () => {} }),
 }));
 jest.mock('../src/features/setup/TimeOffPanel', () => ({ TimeOffPanel: () => null }));
+jest.mock('../src/features/setup/WorkerHistory', () => ({ WorkerHistory: () => null }));
 jest.mock('../src/api/salonAdmin', () => ({ saveStaff: jest.fn().mockResolvedValue('new'), removeStaff: jest.fn(), addStaffPhoto: jest.fn(), removeStaffPhoto: jest.fn(), photoUrl: (p: string) => p }));
 jest.mock('../src/features/mode/useMode', () => ({ useMode: () => ({ salonId: 's1' }) }));
 jest.mock('../src/features/setup/useSalonRole', () => ({
+  useSalonRole: () => ({ role: 'owner' }),
   useSalonStaff: () => ({ data: [{ id: 'st1', display_name: 'Amra', photo_path: null }] }),
 }));
 jest.mock('../src/features/setup/queries', () => ({

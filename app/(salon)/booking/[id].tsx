@@ -6,7 +6,7 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cancelBooking } from '../../../src/api/booking';
-import { calendarBooking, dayBookings, earlierVisits, moveBooking } from '../../../src/api/calendar';
+import { calendarBooking, dayBookings, earlierVisits, moveBooking, setNoShow } from '../../../src/api/calendar';
 import { getSalon } from '../../../src/api/salons';
 import { Panel } from '../../../src/components/Panel';
 import { ScreenHeader } from '../../../src/components/ScreenHeader';
@@ -115,6 +115,8 @@ function Detail({ id }: { id: string }) {
   }
 
   const confirmed = b.status === 'confirmed';
+  // Only a visit whose time has come can be missed; a mark can always be taken back.
+  const canMarkNoShow = confirmed && (!!b.noShow || Date.parse(b.startsAt) <= Date.now());
   const line = (label: string, value: string) => (
     <View style={s.line}>
       <Text style={type.muted}>{label}</Text>
@@ -133,7 +135,7 @@ function Detail({ id }: { id: string }) {
               <Text style={s.client} numberOfLines={1}>{b.clientName}</Text>
               {b.clientPhone ? <Text style={s.phone}>{b.clientPhone}</Text> : null}
             </View>
-            {!confirmed ? <Text style={s.cancelled}>{t('bookings.cancelled')}</Text> : null}
+            {!confirmed ? <Text style={s.cancelled}>{t('bookings.cancelled')}</Text> : b.noShow ? <Text style={s.cancelled}>{t('calendar.noShow')}</Text> : null}
           </View>
           <Text style={s.clock}>{localTime(b.startsAt)}</Text>
           <Text style={s.date}>{`${t(`setup.weekday${dateParts(localDate(b.startsAt)).weekday}`)}, ${localDateLabel(b.startsAt)} · ${localTime(b.startsAt)}–${localTime(b.endsAt)}`}</Text>
@@ -147,6 +149,7 @@ function Detail({ id }: { id: string }) {
             <View style={s.actions}>
               <Action icon={{ ios: 'phone.fill', android: 'call', web: 'call' }} label={t('calendar.callShort')} disabled={!b.clientPhone} onPress={() => Linking.openURL(`tel:${b.clientPhone}`)} />
               {confirmed ? <Action icon={{ ios: 'calendar.badge.clock', android: 'edit_calendar', web: 'edit_calendar' }} label={t('calendar.moveShort')} disabled={busy} onPress={() => { setError(null); setMoveDate(localDate(b.startsAt)); }} /> : null}
+              {canMarkNoShow ? <Action danger={!b.noShow} icon={{ ios: 'person.fill.xmark', android: 'person_off', web: 'person_off' }} label={t(b.noShow ? 'calendar.noShowUndo' : 'calendar.noShowShort')} disabled={busy} onPress={() => run(() => setNoShow(id, !b.noShow))} /> : null}
               {confirmed ? <Action danger icon={{ ios: 'xmark', android: 'close', web: 'close' }} label={t('calendar.cancelShort')} disabled={busy} onPress={askCancel} /> : null}
             </View>
 

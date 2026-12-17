@@ -116,6 +116,7 @@ export default function Services() {
                   waitMinutes: sv.wait_minutes,
                   finishMinutes: sv.finish_minutes,
                   cleanupMinutes: sv.cleanup_minutes,
+                  color: sv.color,
                   staffIds: sv.staff_services.map((r) => r.staff_id),
                   staffPrices: Object.fromEntries(sv.staff_services.map((r) => [r.staff_id, r.price === null ? null : Number(r.price)])),
                   category: sv.category,

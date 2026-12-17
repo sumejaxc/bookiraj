@@ -26,7 +26,7 @@ export default function Profile() {
   const queryClient = useQueryClient();
   const tabSpace = useTabSpace();
   const { session } = useSession();
-  const { mode, canUseSalon, salons, salonId, setMode } = useMode();
+  const { mode, canUseSalon, isOwner, salons, salonId, setMode } = useMode();
   const uid = session?.user.id;
   const profile = useQuery({ queryKey: ['profile', uid], queryFn: () => getProfile(uid!), enabled: !!uid });
   const cropper = usePhotoCropper();
@@ -143,7 +143,7 @@ export default function Profile() {
                 if (next === 'client') router.replace('/');
               })
             : null}
-          {row({ ios: 'scissors', android: 'content_cut', web: 'content_cut' }, t('profile.registerSalon'), () => router.push('/onboarding/create-salon'))}
+          {isOwner ? null : row({ ios: 'building.2', android: 'add_business', web: 'add_business' }, t('profile.registerSalon'), () => router.push('/onboarding/create-salon'))}
           {row({ ios: 'heart', android: 'favorite', web: 'favorite' }, t('profile.interests'), () => router.push({ pathname: '/interests', params: { edit: '1' } }))}
         </Menu>
       ) : null}
