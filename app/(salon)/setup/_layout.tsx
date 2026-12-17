@@ -14,6 +14,7 @@ export default function SetupLayout() {
       <Stack.Screen name="profile" options={{ title: t('setup.profile') }} />
       <Stack.Screen name="services" options={{ title: t('setup.services') }} />
       <Stack.Screen name="packages" options={{ title: t('setup.packages') }} />
+      <Stack.Screen name="promotions" options={{ title: t('setup.promotions') }} />
       <Stack.Screen name="staff" options={{ title: t('setup.staff') }} />
       <Stack.Screen name="hours" options={{ title: t('setup.hours') }} />
       <Stack.Screen name="clients" options={{ title: t('clients.title') }} />
