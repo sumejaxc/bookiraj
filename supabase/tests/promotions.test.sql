@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(10);
 
 select tests.fixture_salon() as fx \gset
 select (:'fx'::jsonb->>'salon')::uuid as salon,
