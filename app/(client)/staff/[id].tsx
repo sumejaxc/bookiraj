@@ -9,6 +9,8 @@ import { ScreenHeader } from '../../../src/components/ScreenHeader';
 import { Stars } from '../../../src/components/Stars';
 import { Button, Photo } from '../../../src/components/ui';
 import { colors, radius, space, type, themed } from '../../../src/lib/theme';
+import { formatKm } from '../../../src/lib/format';
+import { priceFor } from '../../../src/lib/pricing';
 import { localDateLabel } from '../../../src/lib/time';
 
 // One hairdresser: their work, what clients say about them, and booking them.
@@ -43,6 +45,18 @@ export default function StaffPage() {
             </View>
           ) : null}
         </View>
+
+        {salon.priceMode === 'worker' && member.serviceIds.length ? (
+          <>
+            <Text style={s.heading}>{t('priceMode.pricesAt', { name: member.name })}</Text>
+            {salon.services.filter((x) => member.serviceIds.includes(x.id)).map((x) => (
+              <View key={x.id} style={s.priceRow}>
+                <Text style={[type.body, { flex: 1 }]}>{x.name}</Text>
+                <Text style={type.strong}>{formatKm(priceFor(x, member))}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
 
         <Text style={s.heading}>{t('staff.work')}</Text>
         {photos.data && photos.data.length === 0 ? <Text style={type.muted}>{t('staff.noWork')}</Text> : null}
@@ -86,6 +100,7 @@ const s = themed(() => StyleSheet.create({
   heading: { ...type.heading, marginTop: space.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   work: { width: '48%', flexGrow: 1, aspectRatio: 1, borderRadius: radius.lg },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.lg },
   review: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
   bar: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

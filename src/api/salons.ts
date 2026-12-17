@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-
+import { todayLocal } from '../lib/time';
 export type SalonSummary = {
   hours?: { weekday: number; from: string; to: string }[];
   id: string;
@@ -13,6 +13,10 @@ export type SalonSummary = {
   categories?: string[];
   fromPrice?: number | null;
   reviewCount?: number;
+  // Names of its services, so searching "manikir" finds the salons that offer it.
+  serviceNames?: string[];
+  // Whether an offer is running now or coming up.
+  hasOffers?: boolean;
 };
 
 export type Package = {
@@ -41,6 +45,8 @@ export type SalonDetail = SalonSummary & {
   description: string | null;
   phone: string | null;
   bookingHorizonDays: number;
+  // 'worker': each worker may charge their own price. Otherwise one price for everyone.
+  priceMode?: 'salon' | 'worker';
   reviews?: {
     id: string;
     author: string;
@@ -53,8 +59,10 @@ export type SalonDetail = SalonSummary & {
     staffComment?: string | null;
   }[];
   photos: string[];
-  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[]; rating?: number | null; weekdays?: number[] }[];
-  services: { id: string; name: string; price: number; minutes: number }[];
+  // `prices`: what this worker charges where it differs from the service's own price.
+  staff: { id: string; name: string; photoUrl: string | null; serviceIds: string[]; rating?: number | null; weekdays?: number[]; prices?: Record<string, number> }[];
+  // `price` is the service's own price; `fromPrice` the lowest any worker charges, and `varies` says they differ.
+  services: { id: string; name: string; price: number; minutes: number; category: string | null; featured: boolean; fromPrice?: number; varies?: boolean }[];
 };
 
 const publicUrl = (path: string) => supabase.storage.from('salon-photos').getPublicUrl(path).data.publicUrl;
@@ -121,7 +129,7 @@ export async function listDeals(): Promise<Deal[]> {
 }
 
 export async function listSalons(city?: string): Promise<SalonSummary[]> {
-  let q = supabase.from('salons').select('id, name, city, address, latitude, longitude, categories, salon_photos(path, position), reviews(rating), services(price, active), staff(active, working_hours(weekday, start_time, end_time))');
+  let q = supabase.from('salons').select('id, name, city, address, latitude, longitude, categories, salon_photos(path, position), reviews(rating), services(name, price, active), promotions(active, ends_on), staff(active, working_hours(weekday, start_time, end_time))');
   if (city) q = q.ilike('city', `${city}%`);
   const { data, error } = await q.order('name');
   if (error) throw error;
@@ -140,6 +148,8 @@ export async function listSalons(city?: string): Promise<SalonSummary[]> {
         .filter((m) => m.active)
         .flatMap((m) => m.working_hours.map((h) => ({ weekday: h.weekday, from: h.start_time.slice(0, 5), to: h.end_time.slice(0, 5) }))),
       fromPrice: cheapest((s.services ?? []) as { price: number; active: boolean }[]),
+      serviceNames: ((s.services ?? []) as { name: string; active: boolean }[]).filter((x) => x.active).map((x) => x.name),
+      hasOffers: ((s.promotions ?? []) as unknown as { active: boolean; ends_on: string }[]).some((p) => p.active && p.ends_on >= todayLocal()),
       ...summarise((s.reviews ?? []) as { rating: number }[]),
       coverPhotoUrl: first ? publicUrl(first) : null,
     };
@@ -152,18 +162,18 @@ export async function getSalon(id: string): Promise<SalonDetail> {
   const [salon, staff, services, reviews] = await Promise.all([
     supabase
       .from('salons')
-      .select('id, name, city, address, description, phone, booking_horizon_days, salon_photos(path, position)')
+      .select('id, name, city, address, description, phone, booking_horizon_days, price_mode, salon_photos(path, position)')
       .eq('id', id)
       .single(),
     supabase
       .from('staff')
-      .select('id, display_name, photo_path, staff_services(service_id), working_hours(weekday)')
+      .select('id, display_name, photo_path, staff_services(service_id, price), working_hours(weekday)')
       .eq('salon_id', id)
       .eq('active', true)
       .order('display_name'),
     supabase
       .from('services')
-      .select('id, name, price, work_minutes, wait_minutes, finish_minutes')
+      .select('id, name, price, work_minutes, wait_minutes, finish_minutes, category, featured')
       .eq('salon_id', id)
       .eq('active', true)
       .order('name'),
@@ -201,6 +211,7 @@ export async function getSalon(id: string): Promise<SalonDetail> {
     description: salon.data.description,
     phone: salon.data.phone,
     bookingHorizonDays: salon.data.booking_horizon_days,
+    priceMode: salon.data.price_mode === 'worker' ? 'worker' : 'salon',
     coverPhotoUrl: photos[0] ?? null,
     photos,
     ...summarise(reviews.data ?? []),
@@ -219,13 +230,32 @@ export async function getSalon(id: string): Promise<SalonDetail> {
       serviceIds: ((m.staff_services ?? []) as { service_id: string }[])
         .map((r) => r.service_id)
         .filter((sid) => activeServiceIds.has(sid)),
+      // Worker prices count only when the salon prices per worker.
+      prices: Object.fromEntries(
+        ((m.staff_services ?? []) as { service_id: string; price: number | null }[])
+          .filter((r) => salon.data.price_mode === 'worker' && r.price !== null && activeServiceIds.has(r.service_id))
+          .map((r) => [r.service_id, Number(r.price)]),
+      ),
     })),
-    services: (services.data ?? []).map((s) => ({
-      id: s.id,
-      name: s.name,
-      price: Number(s.price),
-      minutes: s.work_minutes + s.wait_minutes + s.finish_minutes,
-    })),
+    services: (services.data ?? []).map((s) => {
+      const base = Number(s.price);
+      // What each worker who does it charges: their own price, or the service's.
+      const charged = (staff.data ?? []).flatMap((m) => {
+        const link = ((m.staff_services ?? []) as { service_id: string; price: number | null }[]).find((r) => r.service_id === s.id);
+        return link ? [salon.data.price_mode !== 'worker' || link.price === null ? base : Number(link.price)] : [];
+      });
+      const from = charged.length ? Math.min(...charged) : base;
+      return {
+        id: s.id,
+        name: s.name,
+        price: base,
+        minutes: s.work_minutes + s.wait_minutes + s.finish_minutes,
+        category: s.category,
+        featured: s.featured,
+        fromPrice: from,
+        varies: charged.length > 0 && Math.max(...charged) > from,
+      };
+    }),
   };
 }
 

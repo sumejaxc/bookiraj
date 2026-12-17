@@ -53,7 +53,7 @@ test('the list shows salon names and filtering by city refetches', async () => {
   );
   await wrap(<Salons />);
   expect(await screen.findByText('Salon Demo')).toBeTruthy();
-  await fireEvent.press(screen.getByText(en.salons.list));
+  await fireEvent.press(screen.getByLabelText(en.salons.list));
   await fireEvent.press(await screen.findByLabelText(`${en.search.where}: ${en.salons.allCities}`));
   await fireEvent.press(await screen.findByText('Tuzla'));
   expect(await screen.findByText('Salon Tuzla')).toBeTruthy();

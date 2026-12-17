@@ -1,18 +1,15 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SalonSummary } from '../../api/salons';
 import { CategoryTiles } from '../../components/CategoryTiles';
-import { Option, Sheet } from '../../components/Sheet';
-import { Chip } from '../../components/ui';
 import type { Category } from '../../lib/categories';
 import { colors, radius, space, type, themed } from '../../lib/theme';
 import { dateParts, todayLocal } from '../../lib/time';
-import { hoursLabel, presetOf, SORTS, type Search } from './search';
-import { WhenSheet } from './WhenSheet';
+import { hoursLabel, presetOf, type Search } from './search';
+import { FilterChips, SearchSheets, useSearchSheet } from './FilterBar';
 
 type Props = {
   search: Search;
@@ -25,16 +22,15 @@ type Props = {
   located: boolean;
   onUseLocation: () => void;
   bottomSpace: number;
+  // Sits at the right end of the search field (the list/map switch).
+  trailing?: React.ReactNode;
 };
 
 export function SearchList(p: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [sheet, setSheet] = useState<'where' | 'when' | 'sort' | 'filters' | null>(null);
-  // A fresh date panel each time, starting from what is currently applied.
-  const [opened, setOpened] = useState(0);
+  const { sheet, open, close, opened } = useSearchSheet();
   const { search, change } = p;
-  const close = () => setSheet(null);
 
   const day = (d: string) => {
     if (d === todayLocal()) return t('search.today');
@@ -46,7 +42,6 @@ export function SearchList(p: Props) {
   const when = search.date
     ? [day(search.date), preset ? t(`search.${preset}`) : search.hours && hoursLabel(search.hours)].filter(Boolean).join(', ')
     : t('search.anyTime');
-  const filters = Number(search.topOnly) + Number(search.mineOnly);
 
   const field = (icon: SymbolViewProps['name'], label: string, value: string, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress} style={s.field}>
@@ -71,22 +66,18 @@ export function SearchList(p: Props) {
             onChangeText={(name) => change({ name })}
             style={s.input}
           />
+          {p.trailing}
         </View>
         <View style={s.split}>
-          {field({ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }, t('search.where'), where, () => setSheet('where'))}
+          {field({ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }, t('search.where'), where, () => open('where'))}
           <View style={s.rule} />
-          {field({ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }, t('search.when'), when, () => { setOpened((n) => n + 1); setSheet('when'); })}
+          {field({ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }, t('search.when'), when, () => open('when'))}
         </View>
       </View>
 
       <CategoryTiles row order={p.order} selected={search.category ? [search.category] : []} onToggle={(c) => change({ category: search.category === c ? null : c })} />
 
-      {/* One row that scrolls, so a narrow phone never wraps it. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.bar}>
-        <Chip label={t('search.openNow')} on={search.openNow} onPress={() => change({ openNow: !search.openNow })} />
-        <Chip label={`${t(`search.sort.${search.sort}`)} ▾`} on={false} onPress={() => setSheet('sort')} />
-        <Chip label={filters ? `${t('search.filters')} (${filters})` : t('search.filters')} on={filters > 0} onPress={() => setSheet('filters')} />
-      </ScrollView>
+      <FilterChips search={search} change={change} open={open} />
       <Text style={[type.muted, s.count]}>{t('search.results', { count: p.salons.length })}</Text>
       {p.message ? <Text style={s.message}>{p.message}</Text> : null}
     </View>
@@ -103,36 +94,7 @@ export function SearchList(p: Props) {
         renderItem={({ item }) => <View style={s.row}>{p.renderSalon(item)}</View>}
       />
 
-      <Sheet visible={sheet === 'where'} title={t('search.where')} onClose={close}>
-        <Option label={t('search.myLocation')} on={search.sort === 'nearest' && !search.city} onPress={() => { p.onUseLocation(); change({ city: undefined, sort: 'nearest' }); close(); }} />
-        <Option label={t('salons.allCities')} on={!search.city && search.sort !== 'nearest'} onPress={() => { change({ city: undefined, sort: 'recommended' }); close(); }} />
-        {p.cities.map((c) => (
-          <Option key={c} label={c} on={search.city === c} onPress={() => { change({ city: c }); close(); }} />
-        ))}
-      </Sheet>
-
-      <WhenSheet
-        key={opened}
-        visible={sheet === 'when'}
-        date={search.date}
-        hours={search.hours}
-        onClose={close}
-        onApply={(date, hours) => { change({ date, hours }); close(); }}
-      />
-
-      <Sheet visible={sheet === 'sort'} title={t('search.sortBy')} onClose={close}>
-        {SORTS.map((sort) => (
-          <Option key={sort} label={t(`search.sort.${sort}`)} on={search.sort === sort} onPress={() => { if (sort === 'nearest') p.onUseLocation(); change({ sort }); close(); }} />
-        ))}
-      </Sheet>
-
-      <Sheet visible={sheet === 'filters'} title={t('search.filters')} onClose={close}>
-        <Option label={t('search.topOnly')} on={search.topOnly} onPress={() => change({ topOnly: !search.topOnly })} />
-        <Option label={t('search.mineOnly')} on={search.mineOnly} onPress={() => change({ mineOnly: !search.mineOnly })} />
-        <Pressable accessibilityRole="button" style={s.done} onPress={close}>
-          <Text style={s.doneText}>{t('search.show')}</Text>
-        </Pressable>
-      </Sheet>
+      <SearchSheets sheet={sheet} close={close} opened={opened} search={search} change={change} cities={p.cities} located={p.located} onUseLocation={p.onUseLocation} />
     </>
   );
 }
@@ -150,5 +112,7 @@ const s = themed(() => StyleSheet.create({
   message: { ...type.body, marginHorizontal: space.lg, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   row: { paddingHorizontal: space.lg },
   done: { minHeight: 48, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  clear: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   doneText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
 }));

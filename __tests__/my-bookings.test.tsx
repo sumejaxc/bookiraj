@@ -78,13 +78,13 @@ test('upcoming shows Cancel or call-the-salon; past offers Book again with the s
     </QueryClientProvider>,
   );
   expect((await screen.findAllByText('Salon A')).length).toBeGreaterThan(0);
-  expect(screen.getByText(en.bookings.upcoming)).toBeTruthy();
-  expect(screen.getByText(en.bookings.past)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^${en.bookings.upcoming} \\(\\d+\\)$`))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^${en.bookings.past} \\(\\d+\\)$`))).toBeTruthy();
   expect(screen.getAllByText(en.bookings.cancel)).toHaveLength(1);
   expect(screen.getByText('To cancel, call the salon: 061 123 456')).toBeTruthy();
   // Past visits are one tap away.
   expect(screen.queryByText(en.bookings.bookAgain)).toBeNull();
-  await fireEvent.press(screen.getByText(en.bookings.past));
+  await fireEvent.press(screen.getByText(new RegExp(`^${en.bookings.past} \\(\\d+\\)$`)));
   await fireEvent.press(screen.getByText(en.bookings.bookAgain));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/book/[salonId]',
@@ -115,7 +115,7 @@ test('cancelled appointments are only under their own tab', async () => {
   );
   await screen.findByLabelText(`${en.bookings.details}: Salon A`);
   expect(screen.queryByText('Salon X')).toBeNull();
-  await fireEvent.press(screen.getByText(en.bookings.cancelledTab));
+  await fireEvent.press(screen.getByText(new RegExp(`^${en.bookings.cancelledTab} \\(\\d+\\)$`)));
   expect(screen.getByText('Salon X')).toBeTruthy();
   expect(screen.queryByText('Salon A')).toBeNull();
 });

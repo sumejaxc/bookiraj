@@ -2,8 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
-import { Image } from 'expo-image';
-import { Pressable } from 'react-native';
 import { addPhoto, photoUrl, removePhoto } from '../../../src/api/salonAdmin';
 import { usePhotoCropper } from '../../../src/components/PhotoCropper';
 import { SaveFooter, SavedToast, useFooterSpace, useUnsavedGuard } from '../../../src/components/SaveForm';
@@ -14,6 +12,7 @@ import { LocationPicker } from '../../../src/components/SalonMap';
 import { updateSalon } from '../../../src/api/salonAdmin';
 import { Page, Panel } from '../../../src/components/Panel';
 import { colors, type } from '../../../src/lib/theme';
+import { Gallery } from '../../../src/features/setup/Gallery';
 import { useMode } from '../../../src/features/mode/useMode';
 import { supabase } from '../../../src/lib/supabase';
 
@@ -136,21 +135,7 @@ export default function SalonProfile() {
     <Page contentContainerStyle={{ paddingBottom: footerSpace }}>
       <Panel title={t('setup.salonPhotos')}>
         <Text style={type.muted}>{t('setup.salonPhotosHint')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {(gallery.data ?? []).map((p, i) => (
-            <View key={p.id} style={{ width: '31.5%', aspectRatio: 1 }}>
-              <Image source={{ uri: photoUrl(p.path) }} style={{ width: '100%', height: '100%', borderRadius: 12 }} />
-              {i === 0 ? <Text style={{ position: 'absolute', left: 4, bottom: 4, backgroundColor: colors.accent, color: colors.onAccent, borderRadius: 6, overflow: 'hidden', paddingHorizontal: 6, fontSize: 11, fontWeight: '800' }}>{t('setup.cover')}</Text> : null}
-              <Pressable accessibilityRole="button" accessibilityLabel={t('setup.removePhoto')} hitSlop={8} style={{ position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }} onPress={() => removeFromGallery(p.id)}>
-                <Text style={{ color: '#fff', fontWeight: '700' }}>✕</Text>
-              </Pressable>
-            </View>
-          ))}
-          <Pressable accessibilityRole="button" accessibilityLabel={t('setup.addPhoto')} style={{ width: '31.5%', aspectRatio: 1, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }} onPress={addToGallery}>
-            <Text style={{ fontSize: 26, color: colors.primary }}>＋</Text>
-            <Text style={type.muted}>{t('setup.addPhoto')}</Text>
-          </Pressable>
-        </View>
+        <Gallery photos={(gallery.data ?? []).map((p) => ({ id: p.id, url: photoUrl(p.path) }))} onAdd={addToGallery} onRemove={removeFromGallery} />
       </Panel>
       <Panel>
         <Field label={t('setup.name')} value={f.name} onChangeText={set('name')} />
