@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
+import { SERVICE_COLORS, serviceColor } from '../../lib/serviceColors';
 import { colors, space, type } from '../../lib/theme';
 import { Button, Chip } from '../../components/ui';
 import { Field } from '../../components/Field';
@@ -27,6 +28,7 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
   const [wait, setWait] = useState(initial?.waitMinutes ? String(initial.waitMinutes) : '');
   const [finish, setFinish] = useState(initial?.finishMinutes ? String(initial.finishMinutes) : '');
   const [cleanup, setCleanup] = useState(initial?.cleanupMinutes ? String(initial.cleanupMinutes) : '');
+  const [color, setColor] = useState<string | null>(initial?.color ?? null);
   const [staffIds, setStaffIds] = useState<string[]>(initial?.staffIds ?? []);
 
   const workMinutes = num(work);
@@ -82,6 +84,23 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
       <Text style={{ color: colors.textMuted }}>{t('setup.cleanupHint')}</Text>
       <Text style={s.text}>{t('setup.total', { count: total })}</Text>
 
+      <Text style={type.strong}>{t('setup.serviceColor')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {SERVICE_COLORS.map((c) => {
+          const on = serviceColor(color, name) === c;
+          return (
+            <Pressable
+              key={c}
+              accessibilityRole="button"
+              accessibilityLabel={c}
+              accessibilityState={{ selected: on }}
+              onPress={() => setColor(c)}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c, borderWidth: on ? 4 : 0, borderColor: colors.text }}
+            />
+          );
+        })}
+      </View>
+
       <Text style={type.strong}>{t('setup.whoDoes')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {staff.map((st) => (
@@ -102,6 +121,7 @@ export function ServiceForm({ salonId, staff, initial, onSubmit, error }: Props)
             waitMinutes,
             finishMinutes,
             cleanupMinutes: num(cleanup),
+            color,
             staffIds,
           })
         }

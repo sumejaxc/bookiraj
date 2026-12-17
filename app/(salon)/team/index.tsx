@@ -15,7 +15,7 @@ export default function Staff() {
   const router = useRouter();
   const { salonId } = useMode();
   const { data: staff } = useSalonStaff(salonId);
-  const open = (id: string) => router.push(`/(salon)/setup/worker?id=${id}` as Href);
+  const open = (id: string) => router.push(`/(salon)/team/worker?id=${id}` as Href);
 
   return (
     <Page>

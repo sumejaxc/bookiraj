@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Pressable } from 'react-native';
 import { addPhoto, photoUrl, removePhoto } from '../../../src/api/salonAdmin';
+import { AddPhotoButton } from '../../../src/components/AddPhotoButton';
 import { usePhotoCropper } from '../../../src/components/PhotoCropper';
 import { SaveFooter, SavedToast, useFooterSpace, useUnsavedGuard } from '../../../src/components/SaveForm';
 import { Field } from '../../../src/components/Field';
@@ -146,11 +147,8 @@ export default function SalonProfile() {
               </Pressable>
             </View>
           ))}
-          <Pressable accessibilityRole="button" accessibilityLabel={t('setup.addPhoto')} style={{ width: '31.5%', aspectRatio: 1, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }} onPress={addToGallery}>
-            <Text style={{ fontSize: 26, color: colors.primary }}>＋</Text>
-            <Text style={type.muted}>{t('setup.addPhoto')}</Text>
-          </Pressable>
         </View>
+        <AddPhotoButton label={t('setup.addPhoto')} onPress={addToGallery} />
       </Panel>
       <Panel>
         <Field label={t('setup.name')} value={f.name} onChangeText={set('name')} />

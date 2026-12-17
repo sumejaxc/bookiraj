@@ -12,6 +12,8 @@ export type ServiceInput = {
   waitMinutes: number;
   finishMinutes: number;
   cleanupMinutes: number;
+  // Its colour on the calendar; empty lets the app choose.
+  color?: string | null;
   staffIds: string[];
 };
 
@@ -123,6 +125,7 @@ export async function saveService(input: ServiceInput): Promise<string> {
     wait_minutes: input.waitMinutes,
     finish_minutes: input.finishMinutes,
     cleanup_minutes: input.cleanupMinutes,
+    color: input.color ?? null,
   };
   const { data, error } = await supabase
     .from('services')

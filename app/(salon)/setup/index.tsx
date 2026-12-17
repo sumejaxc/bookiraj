@@ -21,7 +21,14 @@ export default function SetupIndex() {
 
   // Hairdressers (non-owners) only manage their own time off.
   if (role !== 'owner') {
-    return <Page>{ownStaffId ? <TimeOffPanel staffId={ownStaffId} /> : null}</Page>;
+    return (
+      <Page>
+        <Menu>
+          <MenuRow icon={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} label={t('tabs.profile')} onPress={go('account')} />
+        </Menu>
+        {ownStaffId ? <TimeOffPanel staffId={ownStaffId} /> : null}
+      </Page>
+    );
   }
 
   return (
@@ -43,12 +50,13 @@ export default function SetupIndex() {
       </View>
       <Menu>
         <MenuRow icon={{ ios: 'storefront', android: 'storefront', web: 'storefront' }} label={t('setup.profile')} onPress={go('profile')} />
-        <MenuRow icon={{ ios: 'scissors', android: 'content_cut', web: 'content_cut' }} label={t('setup.services')} onPress={go('services')} />
+        <MenuRow icon={{ ios: 'tag', android: 'sell', web: 'sell' }} label={t('setup.services')} onPress={go('services')} />
         <MenuRow icon={{ ios: 'gift', android: 'redeem', web: 'redeem' }} label={t('setup.packages')} onPress={go('packages')} />
-        <MenuRow icon={{ ios: 'person.2', android: 'group', web: 'group' }} label={t('setup.staff')} onPress={go('staff')} />
-        <MenuRow icon={{ ios: 'person.crop.circle', android: 'contacts', web: 'contacts' }} label={t('setup.clients')} onPress={go('clients')} />
         <MenuRow icon={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }} label={t('setup.stats')} onPress={go('stats')} />
         <MenuRow icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }} label={t('setup.hours')} onPress={go('hours')} />
+      </Menu>
+      <Menu>
+        <MenuRow icon={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} label={t('tabs.profile')} onPress={go('account')} />
       </Menu>
       {ownStaffId ? <TimeOffPanel staffId={ownStaffId} /> : null}
     </Page>

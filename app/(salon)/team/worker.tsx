@@ -8,13 +8,15 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { addStaffPhoto, photoUrl, removeStaff, removeStaffPhoto, saveStaff } from '../../../src/api/salonAdmin';
 import { Field } from '../../../src/components/Field';
 import { Page, Panel } from '../../../src/components/Panel';
+import { AddPhotoButton } from '../../../src/components/AddPhotoButton';
 import { usePhotoCropper } from '../../../src/components/PhotoCropper';
 import { SaveFooter, SavedToast, useFooterSpace, useUnsavedGuard } from '../../../src/components/SaveForm';
 import { Button, Chip, Photo } from '../../../src/components/ui';
+import { WorkerHistory } from '../../../src/features/setup/WorkerHistory';
 import { useMode } from '../../../src/features/mode/useMode';
 import { useSalonServices, useStaffServiceIds } from '../../../src/features/setup/queries';
 import { TimeOffPanel } from '../../../src/features/setup/TimeOffPanel';
-import { useSalonStaff } from '../../../src/features/setup/useSalonRole';
+import { useSalonRole, useSalonStaff } from '../../../src/features/setup/useSalonRole';
 import { rpcErrorKey } from '../../../src/lib/errors';
 import { supabase } from '../../../src/lib/supabase';
 import { colors, radius, space, themed, type } from '../../../src/lib/theme';
@@ -27,6 +29,7 @@ export default function Worker() {
   const cropper = usePhotoCropper();
   const footerSpace = useFooterSpace();
   const { salonId } = useMode();
+  const { role } = useSalonRole();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editingId = id && id !== 'new' ? id : null;
 
@@ -188,14 +191,12 @@ export default function Worker() {
                 </Pressable>
               </View>
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel={t('setup.addWork')} style={[s.tile, s.add]} onPress={addWork}>
-              <Text style={s.addPlus}>＋</Text>
-              <Text style={type.muted}>{t('setup.addWork')}</Text>
-            </Pressable>
           </View>
+          <AddPhotoButton label={t('setup.addWork')} onPress={addWork} />
         </Panel>
 
         {editingId ? <TimeOffPanel staffId={editingId} /> : null}
+        {editingId && salonId && role === 'owner' ? <WorkerHistory salonId={salonId} staffId={editingId} /> : null}
 
         {error ? <Text style={s.error}>{error}</Text> : null}
         {editingId ? <Button label={t('setup.removeStaff')} variant="danger" onPress={askRemove} /> : null}
@@ -220,7 +221,5 @@ const s = themed(() => StyleSheet.create({
   image: { width: '100%', height: '100%', borderRadius: radius.md },
   x: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0, 0, 0, 0.6)', alignItems: 'center', justifyContent: 'center' },
   xText: { color: '#fff', fontWeight: '700' },
-  add: { borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  addPlus: { fontSize: 26, color: colors.primary, lineHeight: 28 },
   error: { ...type.strong, color: colors.danger },
 }));

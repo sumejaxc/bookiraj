@@ -44,7 +44,7 @@ export default function Clients() {
           accessibilityRole="button"
           accessibilityLabel={c.name}
           style={s.row}
-          onPress={() => router.push(`/(salon)/setup/client?id=${c.id}` as Href)}
+          onPress={() => router.push(`/(salon)/clients/client?id=${c.id}` as Href)}
         >
           <Photo uri={null} name={c.name || '?'} style={s.face} />
           <View style={s.text}>

@@ -5,11 +5,13 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space, themed, type } from '../../../src/lib/theme';
 import { Field } from '../../../src/components/Field';
 
+import { workingHours } from '../../../src/api/calendar';
 import { saveWorkingHours } from '../../../src/api/salonAdmin';
 import { Page, Panel } from '../../../src/components/Panel';
 import { SaveFooter, SavedToast, useFooterSpace, useUnsavedGuard } from '../../../src/components/SaveForm';
-import { Chip } from '../../../src/components/ui';
+import { Button, Chip } from '../../../src/components/ui';
 import { useMode } from '../../../src/features/mode/useMode';
+import { withBreak } from '../../../src/features/setup/hoursBreak';
 import { useWorkingHours, type HoursRow } from '../../../src/features/setup/queries';
 import { useSalonStaff } from '../../../src/features/setup/useSalonRole';
 
@@ -93,6 +95,52 @@ function HoursEditor({ staffId, onBar, actions }: { staffId: string; onBar: (b: 
   );
 }
 
+// One break for every hairdresser at once, cut out of their working hours (so clients can't book it either).
+function BreakForAll({ salonId, blocked }: { salonId: string; blocked: boolean }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [from, setFrom] = useState('12:00');
+  const [to, setTo] = useState('13:00');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+
+  async function apply() {
+    setMessage(null);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(from) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(to) || from >= to) {
+      return setMessage({ text: t('setup.hoursInvalid'), bad: true });
+    }
+    setBusy(true);
+    try {
+      const all = await workingHours(salonId);
+      const staffIds = [...new Set(all.map((r) => r.staffId))];
+      for (const id of staffIds) {
+        const rows = all.filter((r) => r.staffId === id).map((r) => ({ weekday: r.weekday, start: r.from, end: r.to }));
+        await saveWorkingHours(id, withBreak(rows, from, to));
+      }
+      await queryClient.invalidateQueries({ queryKey: ['working-hours'] });
+      await queryClient.invalidateQueries({ queryKey: ['calendar-hours', salonId] });
+      setMessage({ text: t('setup.breakDone') });
+    } catch (e) {
+      setMessage({ text: e instanceof Error ? e.message : t('errors.unknown'), bad: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title={t('setup.breakTitle')}>
+      <Text style={type.muted}>{t('setup.breakHint')}</Text>
+      <View style={s.range}>
+        <Field containerStyle={{ flex: 1 }} label={t('setup.from')} value={from} onChangeText={setFrom} />
+        <Field containerStyle={{ flex: 1 }} label={t('setup.to')} value={to} onChangeText={setTo} />
+      </View>
+      {blocked ? <Text style={type.muted}>{t('setup.breakSaveFirst')}</Text> : null}
+      {message ? <Text style={message.bad ? s.error : type.strong}>{message.text}</Text> : null}
+      <Button label={t('setup.applyBreak')} disabled={busy || blocked} onPress={apply} />
+    </Panel>
+  );
+}
+
 export default function Hours() {
   const { t } = useTranslation();
   const { salonId } = useMode();
@@ -116,6 +164,7 @@ export default function Hours() {
   return (
     <View style={{ flex: 1 }}>
     <Page contentContainerStyle={{ paddingBottom: footerSpace }}>
+      {salonId ? <BreakForAll salonId={salonId} blocked={!!bar?.dirty} /> : null}
       <Panel title={t('setup.pickStaff')}>
         <View style={s.chips}>
           {(staff ?? []).map((st) => (

@@ -29,8 +29,20 @@ test('with the wait switch off it submits zero wait/finish and shows work minute
     waitMinutes: 0,
     finishMinutes: 0,
     cleanupMinutes: 0,
+    color: null,
     staffIds: ['st1'],
   });
+});
+
+test('the colour chosen for the service is submitted', async () => {
+  const onSubmit = jest.fn();
+  await render(<ServiceForm salonId="s1" staff={staff} onSubmit={onSubmit} />);
+  await fireEvent.changeText(screen.getByPlaceholderText(en.setup.serviceName), 'Cut');
+  await fireEvent.changeText(screen.getByPlaceholderText(en.setup.price), '20');
+  await fireEvent.changeText(screen.getByPlaceholderText(en.setup.workMinutes), '45');
+  await fireEvent.press(screen.getByLabelText('#2fa597'));
+  await fireEvent.press(screen.getByText(en.setup.save));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ color: '#2fa597' }));
 });
 
 test('turning the wait switch on reveals the fields and adds them to the total', async () => {
