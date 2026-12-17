@@ -203,28 +203,28 @@ isOneToOne: true
                   ]
                 },"favourites": { Row: { "salon_id": string,"user_id": string,"created_at": string }; Insert: { "salon_id": string }; Update: never; Relationships: [] },"waitlist": { Row: { "id": string,"user_id": string,"salon_id": string,"staff_id": string | null,"service_ids": (string)[],"day": string,"created_at": string }; Insert: { "salon_id": string,"staff_id"?: string | null,"service_ids": (string)[],"day": string }; Update: never; Relationships: [] },"staff_photos": { Row: { "id": string,"staff_id": string,"path": string,"created_at": string }; Insert: { "staff_id": string,"path": string }; Update: never; Relationships: [] },"reviews": { Row: {"staff_comment": string | null,"staff_id": string | null,"staff_rating": number | null, "author_name": string,"booking_id": string | null,"comment": string | null,"created_at": string,"id": string,"rating": number,"salon_id": string,"staff_name": string | null }, Insert: { "author_name": string,"rating": number,"salon_id": string }, Update: { "rating"?: number }, Relationships: [ { foreignKeyName: "reviews_booking_id_fkey", columns: ["booking_id"], isOneToOne: true, referencedRelation: "bookings", referencedColumns: ["id"] }, { foreignKeyName: "reviews_salon_id_fkey", columns: ["salon_id"], isOneToOne: false, referencedRelation: "salons", referencedColumns: ["id"] } ] },"salons": {
                   Row: {
-                    "address": string | null,"categories": string[],"booking_horizon_days": number,"cancel_cutoff_minutes": number,"category": string,"city": string | null,"created_at": string,"description": string | null,"id": string,"latitude": number | null,"longitude": number | null,"min_notice_minutes": number,"name": string,"phone": string | null,"slot_step_minutes": number
+                    "address": string | null,"categories": string[],"booking_horizon_days": number,"cancel_cutoff_minutes": number,"category": string,"city": string | null,"created_at": string,"description": string | null,"id": string,"latitude": number | null,"longitude": number | null,"min_notice_minutes": number,"name": string,"phone": string | null,"price_mode": string,"slot_step_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"categories"?: string[],"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name": string,"phone"?: string | null,"slot_step_minutes"?: number
+                    "address"?: string | null,"categories"?: string[],"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name": string,"phone"?: string | null,"price_mode"?: string,"slot_step_minutes"?: number
                   }
                   Update: {
-                    "address"?: string | null,"categories"?: string[],"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name"?: string,"phone"?: string | null,"slot_step_minutes"?: number
+                    "address"?: string | null,"categories"?: string[],"booking_horizon_days"?: number,"cancel_cutoff_minutes"?: number,"category"?: string,"city"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"min_notice_minutes"?: number,"name"?: string,"phone"?: string | null,"price_mode"?: string,"slot_step_minutes"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"cleanup_minutes": number,"finish_minutes": number,"id": string,"name": string,"price": number,"salon_id": string,"wait_minutes": number,"work_minutes": number
+                    "active": boolean,"category": string | null,"cleanup_minutes": number,"featured": boolean,"finish_minutes": number,"id": string,"name": string,"price": number,"salon_id": string,"wait_minutes": number,"work_minutes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"cleanup_minutes"?: number,"finish_minutes"?: number,"id"?: string,"name": string,"price": number,"salon_id": string,"wait_minutes"?: number,"work_minutes": number
+                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name": string,"price": number,"salon_id": string,"wait_minutes"?: number,"work_minutes": number
                   }
                   Update: {
-                    "active"?: boolean,"cleanup_minutes"?: number,"finish_minutes"?: number,"id"?: string,"name"?: string,"price"?: number,"salon_id"?: string,"wait_minutes"?: number,"work_minutes"?: number
+                    "active"?: boolean,"category"?: string | null,"cleanup_minutes"?: number,"featured"?: boolean,"finish_minutes"?: number,"id"?: string,"name"?: string,"price"?: number,"salon_id"?: string,"wait_minutes"?: number,"work_minutes"?: number
                   }
                   Relationships: [
                     {
@@ -283,14 +283,14 @@ isOneToOne: false
                   ]
                 },"staff_services": {
                   Row: {
-                    "service_id": string,"staff_id": string
+                    "price": number | null,"service_id": string,"staff_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "service_id": string,"staff_id": string
+                    "price"?: number | null,"service_id": string,"staff_id": string
                   }
                   Update: {
-                    "service_id"?: string,"staff_id"?: string
+                    "price"?: number | null,"service_id"?: string,"staff_id"?: string
                   }
                   Relationships: [
                     {
@@ -373,7 +373,7 @@ isOneToOne: false
 "create_manual_booking":
 { Args: { "p_client_name": string,"p_client_phone": string,"p_salon_id": string,"p_service_ids": (string)[],"p_staff_id": string,"p_starts_at": string }; Returns: string
                            },
-"salons_with_free_time": { Args: { "p_date": string,"p_from"?: string,"p_to"?: string }; Returns: string[] },"save_package": { Args: { "p_salon_id": string,"p_name": string,"p_description": string,"p_price": number,"p_service_ids": string[],"p_id"?: string }; Returns: string },"create_package_booking": { Args: { "p_package_id": string,"p_staff_id": string,"p_starts_at": string }; Returns: string },"get_free_days": { Args: { "p_salon_id": string,"p_service_ids": string[],"p_from": string,"p_days": number,"p_staff_id"?: string }; Returns: { "day": string; "free": number }[] },"client_move_booking": { Args: { "p_booking_id": string; "p_starts_at": string }; Returns: undefined },"delete_my_account": { Args: never; Returns: undefined },"remove_staff": { Args: { "p_staff_id": string }; Returns: undefined },"client_list": { Args: { "p_salon_id": string }; Returns: { "id": string; "full_name": string; "phone": string; "has_app": boolean; "visits": number; "spent": number; "last_visit": string | null; "next_visit": string | null; "cancelled": number }[] },"salon_stats": { Args: { "p_salon_id": string,"p_from": string,"p_to": string }; Returns: { "staff_id": string; "staff_name": string; "weekday": number; "bookings": number; "income": number; "cancelled": number }[] },"salon_new_clients": { Args: { "p_salon_id": string,"p_from": string,"p_to": string }; Returns: number },"set_my_avatar": { Args: { "p_path": string | null }; Returns: undefined },"booking_avatars": { Args: { "p_booking_ids": string[] }; Returns: { "booking_id": string; "path": string }[] },"set_booking_photos": { Args: { "p_booking_id": string,"p_paths": string[] }; Returns: undefined },"set_booking_note": { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined },"create_review": { Args: { "p_booking_id": string,"p_rating": number,"p_comment"?: string }; Returns: string },"create_salon":
+"salons_with_free_time": { Args: { "p_date": string,"p_from"?: string,"p_to"?: string }; Returns: string[] },"save_package": { Args: { "p_salon_id": string,"p_name": string,"p_description": string,"p_price": number,"p_service_ids": string[],"p_id"?: string }; Returns: string },"create_package_booking": { Args: { "p_package_id": string,"p_staff_id": string,"p_starts_at": string }; Returns: string },"get_free_days": { Args: { "p_salon_id": string,"p_service_ids": string[],"p_from": string,"p_days": number,"p_staff_id"?: string }; Returns: { "day": string; "free": number }[] },"client_move_booking": { Args: { "p_booking_id": string; "p_starts_at": string }; Returns: undefined },"delete_my_account": { Args: never; Returns: undefined },"remove_staff": { Args: { "p_staff_id": string }; Returns: undefined },"client_list": { Args: { "p_salon_id": string }; Returns: { "id": string; "full_name": string; "phone": string; "has_app": boolean; "visits": number; "spent": number; "last_visit": string | null; "next_visit": string | null; "cancelled": number }[] },"salon_stats": { Args: { "p_salon_id": string,"p_from": string,"p_to": string }; Returns: { "staff_id": string; "staff_name": string; "weekday": number; "bookings": number; "income": number; "cancelled": number }[] },"salon_new_clients": { Args: { "p_salon_id": string,"p_from": string,"p_to": string }; Returns: number },"quote_booking": { Args: { "p_salon_id": string,"p_service_ids": string[],"p_starts_at": string,"p_staff_id"?: string }; Returns: { "total": number; "list_total": number; "promotion_names": string | null }[] },"salon_promotions": { Args: { "p_salon_id": string }; Returns: { "id": string; "kind": string; "name": string; "percent": number; "starts_on": string; "ends_on": string; "weekdays": number[] | null; "from_time": string | null; "to_time": string | null; "max_uses": number | null; "spots_left": number | null; "service_ids": string[] }[] },"save_promotion": { Args: { "p_salon_id": string,"p_kind": string,"p_name": string,"p_percent": number,"p_starts_on": string,"p_ends_on": string,"p_weekdays": number[] | null,"p_from_time": string | null,"p_to_time": string | null,"p_max_uses": number | null,"p_service_ids": string[],"p_id"?: string }; Returns: string },"remove_promotion": { Args: { "p_id": string }; Returns: undefined },"set_my_avatar": { Args: { "p_path": string | null }; Returns: undefined },"booking_avatars": { Args: { "p_booking_ids": string[] }; Returns: { "booking_id": string; "path": string }[] },"set_booking_photos": { Args: { "p_booking_id": string,"p_paths": string[] }; Returns: undefined },"set_booking_note": { Args: { "p_booking_id": string,"p_note": string }; Returns: undefined },"create_review": { Args: { "p_booking_id": string,"p_rating": number,"p_comment"?: string }; Returns: string },"create_salon":
 { Args: { "p_address": string,"p_city": string,"p_name": string,"p_phone": string }; Returns: string
                            },
 "get_available_slots":
@@ -397,7 +397,7 @@ isOneToOne: false
 { Args: { "p_rows": Json,"p_staff_id": string }; Returns: undefined
                            },
 "set_service_staff":
-{ Args: { "p_service_id": string,"p_staff_ids": (string)[] }; Returns: undefined
+{ Args: { "p_service_id": string,"p_staff_ids": (string)[],"p_prices"?: (number | null)[] | null }; Returns: undefined
                            },
 "set_staff_services":
 { Args: { "p_service_ids": (string)[],"p_staff_id": string }; Returns: undefined
