@@ -9,13 +9,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { freeSalons, listCities, listSalons, type SalonSummary } from '../../../src/api/salons';
 import { SalonMap, type MapSalon } from '../../../src/components/SalonMap';
 import { Stars } from '../../../src/components/Stars';
+import { ViewToggle } from '../../../src/components/ViewToggle';
 import { Button, Photo } from '../../../src/components/ui';
 import { useOnboarding } from '../../../src/features/auth/useProfilePhone';
 import { useSession } from '../../../src/features/auth/useSession';
 import { SaveButton } from '../../../src/features/favourites/SaveButton';
 import { distanceKm, useLocation } from '../../../src/features/location/useLocation';
-import { EMPTY_SEARCH, hourTimes, type Search, isOpen } from '../../../src/features/search/search';
+import { EMPTY_SEARCH, hourTimes, matchesText, passesFilters, type Search, isOpen } from '../../../src/features/search/search';
 import { SearchList } from '../../../src/features/search/SearchList';
+import { FilterChips, SearchSheets, usePlaceWords, useSearchSheet } from '../../../src/features/search/FilterBar';
 import { CATEGORIES, type Category } from '../../../src/lib/categories';
 import { formatKm } from '../../../src/lib/format';
 import { useTabSpace } from '../../../src/lib/tabSpace';
@@ -44,6 +46,9 @@ export default function Salons() {
   const { session } = useSession();
   const interests = useOnboarding(session?.user.id ?? null).interests ?? [];
   const location = useLocation();
+  // The same filters as the list: one search, two ways to look at it.
+  const sheets = useSearchSheet();
+  const words = usePlaceWords(search, !!location.point);
 
   const cities = useQuery({ queryKey: ['cities'], queryFn: listCities });
   const salons = useQuery({ queryKey: ['salons', search.city ?? null], queryFn: () => listSalons(search.city) });
@@ -69,12 +74,11 @@ export default function Salons() {
   const shown = (salons.data ?? [])
     .filter(
       (x) =>
-        x.name.toLocaleLowerCase().includes(needle) &&
+        matchesText(x, needle) &&
         (!search.category || (x.categories ?? []).includes(search.category)) &&
         (!search.date || (free.data ?? []).includes(x.id)) &&
-        (!search.topOnly || (x.rating ?? 0) >= 4.5) &&
         (!search.openNow || isOpen(x.hours)) &&
-        (!search.mineOnly || !!liked(x)),
+        passesFilters(x, search, km(x), !!liked(x)),
     )
     .sort(compare[search.sort]);
   const onMap = shown.filter((x): x is SalonSummary & MapSalon => x.latitude != null && x.longitude != null);
@@ -90,10 +94,10 @@ export default function Salons() {
     setRecenter((n) => n + 1);
   };
 
-  function pick(x: SalonSummary) {
+  function pick(x: SalonSummary, clearName = true) {
     Keyboard.dismiss();
     setSearching(false);
-    change({ name: '' });
+    if (clearName) change({ name: '' });
     setSelected(x.id);
     setFocus((n) => n + 1);
   }
@@ -112,7 +116,8 @@ export default function Salons() {
     <View>
       <Pressable
         accessibilityRole="button"
-        onPress={() => open(sal.id)}
+        // On the map a card does what its pin does: show the salon's card first. The list opens the salon.
+        onPress={() => (list ? open(sal.id) : pick(sal, false))}
         style={list ? s.item : [s.tile, sal.id === selected && s.tileOn]}
       >
         <Photo uri={sal.coverPhotoUrl} name={sal.name} style={list ? s.cover : s.thumb} />
@@ -145,11 +150,8 @@ export default function Salons() {
           located={!!location.point}
           onUseLocation={() => { if (!location.point) location.ask(); }}
           bottomSpace={tabSpace}
+          trailing={<ViewToggle list onChange={setList} />}
         />
-        <Pressable accessibilityRole="button" style={[s.mapPill, { bottom: tabSpace + space.md }]} onPress={() => setList(false)}>
-          <SymbolView name={{ ios: 'map.fill', android: 'map', web: 'map' }} size={18} tintColor={colors.onPrimary} />
-          <Text style={s.pillText}>{t('salons.map')}</Text>
-        </Pressable>
       </View>
     );
   }
@@ -167,6 +169,7 @@ export default function Salons() {
 
       <View style={[s.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
         <View style={s.searchRow}>
+          <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={20} tintColor={colors.primary} />
           <TextInput
             accessibilityLabel={t('salons.search')}
             placeholder={t('salons.search')}
@@ -177,9 +180,7 @@ export default function Salons() {
             returnKeyType="search"
             style={s.search}
           />
-          <Pressable accessibilityRole="button" style={s.toggle} onPress={() => setList(true)}>
-            <Text style={s.pillText}>{t('salons.list')}</Text>
-          </Pressable>
+          <ViewToggle list={false} onChange={setList} />
         </View>
         {suggest ? (
           <View style={s.results}>
@@ -196,10 +197,23 @@ export default function Salons() {
               ))}
             </ScrollView>
           </View>
-        ) : empty ? (
-          <Text style={s.message}>{empty}</Text>
-        ) : null}
+        ) : (
+          <>
+            <FilterChips search={search} change={change} open={sheets.open} withPlace={words} />
+            {empty ? <Text style={s.message}>{empty}</Text> : null}
+          </>
+        )}
       </View>
+      <SearchSheets
+        sheet={sheets.sheet}
+        close={sheets.close}
+        opened={sheets.opened}
+        search={search}
+        change={change}
+        cities={cities.data ?? []}
+        located={!!location.point}
+        onUseLocation={() => { if (!location.point) location.ask(); }}
+      />
 
       {popup ? (
         <View style={[s.popup, { bottom: space.lg + tabSpace }]}>
@@ -243,11 +257,8 @@ const shadow = { boxShadow: '0 4px 14px rgba(33, 26, 41, 0.14)' } as const;
 const s = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   top: { gap: space.sm },
-  searchRow: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg },
-  search: { flex: 1, backgroundColor: colors.background, borderRadius: radius.pill, paddingHorizontal: space.xl, minHeight: 50, fontSize: 16, color: colors.text, ...shadow },
-  toggle: { minHeight: 50, borderRadius: radius.pill, backgroundColor: colors.primary, justifyContent: 'center', paddingHorizontal: space.lg },
-  pillText: { color: colors.onPrimary, fontWeight: '700' },
-  mapPill: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 46, paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: colors.primary, ...shadow },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.md, paddingLeft: space.lg, paddingRight: space.sm, minHeight: 56, borderRadius: radius.pill, backgroundColor: colors.background, ...shadow },
+  search: { flex: 1, minHeight: 50, fontSize: 16, color: colors.text },
   message: { ...type.body, marginHorizontal: space.lg, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   results: { marginHorizontal: space.lg, backgroundColor: colors.background, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
   result: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, minHeight: 58 },

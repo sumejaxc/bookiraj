@@ -8,15 +8,19 @@ export const DAY_START = '07:00';
 export const DAY_END = '22:00';
 export const STEP_MINUTES = 15;
 
-export type Block = { bookingId: string; top: number; height: number; kind: 'busy' | 'wait' };
+// One card per appointment. `waits` are the stretches inside it when the
+// hairdresser is free (e.g. while colour sets), measured from the card's top.
+// `nested` marks a card that starts inside an earlier one's wait.
+// One card per appointment, from its first busy stretch to its last. `nested` marks a
+// card that starts inside an earlier one.
+export type Block = { bookingId: string; top: number; height: number; nested: boolean };
 export type Column = { staffId: string; blocks: Block[] };
 
 const ms = (iso: string) => Date.parse(iso);
 
-// One column per hairdresser. Busy stretches are solid blocks; the gaps between
-// them (waiting time, e.g. while colour sets) are lighter 'wait' blocks.
-// Positions are minutes after `dayStart` (Sarajevo wall clock) × pxPerMinute,
-// clipped to dayStart–dayEnd.
+// One column per hairdresser, cards in start order so a later one is drawn on
+// top. Positions are minutes after `dayStart` (Sarajevo wall clock) ×
+// pxPerMinute, clipped to dayStart–dayEnd.
 export function layoutDay(
   bookings: CalendarBooking[],
   staffIds: string[],
@@ -25,29 +29,23 @@ export function layoutDay(
   pxPerMinute: number,
 ): Column[] {
   const visible = toMinutes(dayEnd) - toMinutes(dayStart);
-  return staffIds.map((staffId) => ({
-    staffId,
-    blocks: bookings
-      .filter((b) => b.staffId === staffId && b.status !== 'cancelled')
-      .flatMap((b) => {
+  return staffIds.map((staffId) => {
+    const blocks: Block[] = [];
+    let reach = 0;
+    bookings
+      .filter((b) => b.staffId === staffId && b.status !== 'cancelled' && b.busy.length > 0)
+      .sort((a, b) => ms(a.busy[0].start) - ms(b.busy[0].start))
+      .forEach((b) => {
         const origin = ms(zonedIso(localDate(b.startsAt), dayStart));
-        const at = (iso: string) => (ms(iso) - origin) / 60_000;
-        const parts: { start: string; end: string; kind: Block['kind'] }[] = [];
-        b.busy.forEach((p, i) => {
-          if (i > 0 && ms(b.busy[i - 1].end) < ms(p.start)) {
-            parts.push({ start: b.busy[i - 1].end, end: p.start, kind: 'wait' });
-          }
-          parts.push({ ...p, kind: 'busy' });
-        });
-        return parts.flatMap((p) => {
-          const top = Math.max(0, at(p.start));
-          const bottom = Math.min(visible, at(p.end));
-          return bottom > top
-            ? [{ bookingId: b.id, top: top * pxPerMinute, height: (bottom - top) * pxPerMinute, kind: p.kind }]
-            : [];
-        });
-      }),
-  }));
+        const at = (iso: string) => Math.min(visible, Math.max(0, (ms(iso) - origin) / 60_000));
+        const top = at(b.busy[0].start);
+        const bottom = at(b.busy[b.busy.length - 1].end);
+        if (bottom <= top) return;
+        blocks.push({ bookingId: b.id, top: top * pxPerMinute, height: (bottom - top) * pxPerMinute, nested: top < reach });
+        reach = Math.max(reach, bottom);
+      });
+    return { staffId, blocks };
+  });
 }
 
 // Free starts on `date` for moving `booking` (same services, so the same busy

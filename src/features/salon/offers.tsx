@@ -21,14 +21,14 @@ function Duration({ minutes }: { minutes: number }) {
   );
 }
 
-export function ServiceCard({ service, onBook }: { service: Service; onBook: () => void }) {
+export function ServiceCard({ service, onBook, featured }: { service: Service; onBook: () => void; featured?: boolean }) {
   const { t } = useTranslation();
   return (
-    <View style={s.card}>
+    <View style={[s.card, featured && s.cardFeatured]}>
       <View style={s.text}>
         <Text style={type.heading}>{service.name}</Text>
         <Duration minutes={service.minutes} />
-        <Text style={s.price}>{formatKm(service.price)}</Text>
+        <Text style={s.price}>{service.varies ? t('search.from', { price: formatKm(service.fromPrice ?? service.price) }) : formatKm(service.fromPrice ?? service.price)}</Text>
       </View>
       <Button label={t('salons.book')} onPress={onBook} />
     </View>
@@ -67,6 +67,7 @@ export function PackageCard({ pack, items, onBook }: { pack: Package; items: Ser
 
 const s = themed(() => StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
+  cardFeatured: { backgroundColor: colors.tint, borderLeftWidth: 6, borderLeftColor: colors.accent },
   text: { flex: 1, gap: 6 },
   price: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
   duration: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },

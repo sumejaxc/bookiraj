@@ -9,6 +9,8 @@ export type CalendarBooking = {
   clientPhone: string;
   services: string[];
   serviceIds: string[];
+  // Each service's own colour on the calendar, in the same order (empty: not chosen).
+  serviceColors?: (string | null)[];
   startsAt: string;
   endsAt: string;
   // When the hairdresser is busy (the gaps between are waiting time).
@@ -17,6 +19,8 @@ export type CalendarBooking = {
   status: 'confirmed' | 'cancelled';
   note?: string | null;
   photos?: string[];
+  // The client did not come (marked by the salon).
+  noShow?: boolean;
   // Each service at the price it had when booked, and what the visit comes to.
   lines?: { name: string; price: number }[];
   total?: number;
@@ -30,7 +34,7 @@ export type CalendarBooking = {
 export type Visit = { startsAt: string; price: number; services: string[]; staffName: string };
 
 const SELECT =
-  'id, staff_id, salon_client_id, starts_at, ends_at, note, photos, source, status, total_price, salon_clients(full_name, phone), booking_services(position, service_id, price, services(name)), booking_busy(period)';
+  'id, staff_id, salon_client_id, starts_at, ends_at, note, photos, no_show_at, source, status, total_price, salon_clients(full_name, phone), booking_services(position, service_id, price, services(name, color)), booking_busy(period)';
 
 type Row = {
   id: string;
@@ -40,11 +44,12 @@ type Row = {
   ends_at: string;
   note?: string | null;
   photos?: string[] | null;
+  no_show_at?: string | null;
   source: string;
   status: string;
   total_price?: number | null;
   salon_clients: { full_name: string; phone: string } | null;
-  booking_services: { position: number; service_id: string; price?: number | null; services: { name: string } | null }[] | null;
+  booking_services: { position: number; service_id: string; price?: number | null; services: { name: string; color?: string | null } | null }[] | null;
   booking_busy: { period: string }[] | null;
 };
 
@@ -74,6 +79,7 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     clientPhone: client?.phone ?? '',
     services: lines.map((l) => one(l.services)?.name ?? ''),
     serviceIds: lines.map((l) => l.service_id),
+    serviceColors: lines.map((l) => one(l.services)?.color ?? null),
     startsAt: toIso(r.starts_at),
     endsAt: toIso(r.ends_at),
     busy: (r.booking_busy ?? []).map((b) => parseRange(b.period)).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
@@ -81,6 +87,7 @@ export function toCalendarBooking(r: Row): CalendarBooking {
     status: r.status === 'cancelled' ? 'cancelled' : 'confirmed',
     note: r.note,
     photos: r.photos ?? [],
+    noShow: !!r.no_show_at,
     lines: lines.map((l) => ({ name: one(l.services)?.name ?? '', price: Number(l.price ?? 0) })),
     total: r.total_price == null ? undefined : Number(r.total_price),
     clientId: r.salon_client_id,
@@ -191,4 +198,20 @@ export async function moveBooking(id: string, staffId: string, startsAt: string)
     p_starts_at: startsAt,
   });
   if (error) throw error;
+}
+
+// Mark that the client did not come, or take the mark back.
+export async function setNoShow(id: string, noShow: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_no_show', { p_booking_id: id, p_no_show: noShow });
+  if (error) throw error;
+}
+
+// When each hairdresser of the salon works, by ISO weekday (1 = Monday).
+export async function workingHours(salonId: string): Promise<{ staffId: string; weekday: number; from: string; to: string }[]> {
+  const { data, error } = await supabase
+    .from('working_hours')
+    .select('staff_id, weekday, start_time, end_time, staff!inner(salon_id)')
+    .eq('staff.salon_id', salonId);
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ staffId: r.staff_id, weekday: r.weekday, from: r.start_time.slice(0, 5), to: r.end_time.slice(0, 5) }));
 }

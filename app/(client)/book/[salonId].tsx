@@ -21,6 +21,10 @@ import { ScreenHeader } from '../../../src/components/ScreenHeader';
 import { Button, Chip, Photo } from '../../../src/components/ui';
 import { bestDeals } from '../../../src/lib/deals';
 import { rpcErrorKey } from '../../../src/lib/errors';
+import { ALL, firstGroup, GroupChips, groupOf } from '../../../src/features/salon/GroupChips';
+import { groupServices, needsHeadings } from '../../../src/lib/serviceGroups';
+import { priceFor, priceRange, pricesVary, totalFor } from '../../../src/lib/pricing';
+import { quoteBooking } from '../../../src/api/promotions';
 import { formatKm } from '../../../src/lib/format';
 import { colors, radius, space, type, themed } from '../../../src/lib/theme';
 import { dateParts, localDateLabel, localTime, nextDates, todayLocal } from '../../../src/lib/time';
@@ -64,6 +68,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
   const [step, setStep] = useState<Step>(initial.step);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [group, setGroup] = useState<string | null>(null);
   const [doneId, setDoneId] = useState<string | null>(null);
   const [celebrated, setCelebrated] = useState(false);
   const celebrate = useCallback(() => setCelebrated(true), []);
@@ -80,11 +85,25 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
   const chosenIds = services.map((s) => s.id);
   // A package keeps its price only with exactly its own services.
   const pack = salon?.packages?.find((p) => p.id === packageId && p.serviceIds.join() === chosenIds.join());
-  // Services picked one by one get the package price too.
-  const deals = pack ? [] : bestDeals(services, salon?.packages ?? []);
-  const totalPrice = pack?.price ?? services.reduce((sum, s) => sum + s.price, 0) - deals.reduce((sum, d) => sum + d.saving, 0);
-  const totalMinutes = services.reduce((sum, s) => sum + s.minutes, 0);
   const eligible = (salon?.staff ?? []).filter((m) => chosenIds.every((id) => m.serviceIds.includes(id)));
+  // Prices depend on who does it: the worker of the picked time, or the one chosen, else "from" the cheapest.
+  const payer = (salon?.staff ?? []).find((m) => m.id === (slot?.staffId ?? (staff !== ANY ? staff : null))) ?? null;
+  const priced = services.map((sv) => ({ ...sv, price: payer ? priceFor(sv, payer) : priceRange(sv, eligible.length ? eligible : (salon?.staff ?? [])).from }));
+  const isFrom = !payer && pricesVary(services, eligible.length ? eligible : (salon?.staff ?? []));
+  // Services picked one by one get the package price too.
+  const deals = pack ? [] : bestDeals(priced, salon?.packages ?? []);
+  const localTotal = priced.reduce((sum, sv) => sum + sv.price, 0) - deals.reduce((sum, d) => sum + d.saving, 0);
+  // Once a time is picked the server says what it costs then: a promotion can apply on that day and hour.
+  const quoteQ = useQuery({
+    queryKey: ['quote', salonId, chosenIds, slot?.startsAt, slot?.staffId],
+    queryFn: () => quoteBooking({ salonId, serviceIds: chosenIds, startsAt: slot!.startsAt, staffId: slot!.staffId }),
+    enabled: !!slot && !pack && chosenIds.length > 0,
+  });
+  const quote = pack ? undefined : quoteQ.data;
+  const totalPrice = pack?.price ?? quote?.total ?? localTotal;
+  // The ticket lists the offer like a package deal, with what it saves.
+  const ticketDeals = quote?.names && quote.total < quote.listTotal ? [{ name: quote.names, saving: quote.listTotal - quote.total }] : deals;
+  const totalMinutes = services.reduce((sum, s) => sum + s.minutes, 0);
   const staffValid = staff === ANY || eligible.some((m) => m.id === staff);
   const columns = staff === ANY ? eligible : eligible.filter((m) => m.id === staff);
 
@@ -170,7 +189,7 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
       },
     ]);
   }
-  const totalText = t('booking.total', { price: formatKm(totalPrice), count: totalMinutes });
+  const totalText = t('booking.total', { price: isFrom ? t('search.from', { price: formatKm(totalPrice) }) : formatKm(totalPrice), count: totalMinutes });
 
   function toggle(id: string) {
     setError(null);
@@ -244,9 +263,9 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
     <Ticket
       salon={salon}
       staff={salon.staff.find((m) => m.id === staffId) ?? { name: '', photoUrl: null }}
-      services={services}
+      services={priced}
       packageName={pack?.name}
-      deals={deals}
+      deals={ticketDeals}
       startsAt={startsAt}
       minutes={totalMinutes}
       total={totalPrice}
@@ -290,19 +309,36 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
 
         {current === 'services' ? (
           <>
-            {salon.services.map((sv) => {
-              const on = selected.includes(sv.id);
+            {(() => {
+              const groups = groupServices(salon.services);
+              const grouped = needsHeadings(groups);
+              // Open on the group of what was already picked on the salon page, else the featured ones.
+              const key = grouped ? (group ?? (selected[0] ? groupOf(groups, selected[0]) : firstGroup(groups))) : ALL;
+              const shown = !grouped ? groups : key === ALL ? groups.filter((g) => g.kind !== 'featured') : groups.filter((g) => g.key === key);
               return (
-                <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.service, on && s.optionOn]} onPress={() => toggle(sv.id)}>
-                  <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.checkMark}>✓</Text> : null}</View>
-                  <View style={s.optionText}>
-                    <Text style={s.bold}>{sv.name}</Text>
-                    <Text style={type.muted}>{t('salons.minutes', { count: sv.minutes })}</Text>
-                  </View>
-                  <Text style={s.price}>{formatKm(sv.price)}</Text>
-                </Pressable>
+                <>
+                  {grouped ? <GroupChips groups={groups} value={key} onChange={setGroup} picked={selected} /> : null}
+                  {shown.map((g) => (
+                    <View key={g.key} style={{ gap: space.md }}>
+                      {grouped && key === ALL ? <Text style={s.groupHeading}>{g.kind === 'rest' ? t('serviceGroups.rest') : g.title}</Text> : null}
+                      {g.items.map((sv) => {
+                        const on = selected.includes(sv.id);
+                        return (
+                          <Pressable key={sv.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[s.service, on && s.optionOn]} onPress={() => toggle(sv.id)}>
+                            <View style={[s.check, on && s.checkOn]}>{on ? <Text style={s.checkMark}>✓</Text> : null}</View>
+                            <View style={s.optionText}>
+                              <Text style={s.bold}>{sv.name}</Text>
+                              <Text style={type.muted}>{t('salons.minutes', { count: sv.minutes })}</Text>
+                            </View>
+                            <Text style={s.price}>{sv.varies ? t('search.from', { price: formatKm(sv.fromPrice ?? sv.price) }) : formatKm(sv.fromPrice ?? sv.price)}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ))}
+                </>
               );
-            })}
+            })()}
           </>
         ) : null}
 
@@ -316,13 +352,21 @@ function BookFlow({ salonId, serviceId, serviceIds, staffId, at, resume, package
               </View>
             )}
             <Text style={s.heading}>{t('booking.pickStaff')}</Text>
+            {!pack && pricesVary(services, eligible) ? <Text style={type.muted}>{t('priceMode.differShort')}</Text> : null}
             {eligible.length === 0 ? (
               <Text style={s.text}>{t('booking.noStaff')}</Text>
             ) : (
               [{ id: ANY, name: t('booking.anyone'), photoUrl: null }, ...eligible].map((m) => (
                 <Pressable key={m.id} accessibilityRole="button" style={[s.option, staff === m.id && s.optionOn]} onPress={() => { setStaff(m.id); setSlot(null); setStep('day'); }}>
                   <Photo uri={m.photoUrl} name={m.name} style={s.avatar} />
-                  <Text style={s.bold}>{m.name}</Text>
+                  <Text style={[s.bold, { flex: 1 }]}>{m.name}</Text>
+                  {pack ? null : (
+                    <Text style={s.price}>
+                      {m.id === ANY
+                        ? pricesVary(services, eligible) ? t('search.from', { price: formatKm(totalFor(services, null, salon.packages ?? [], eligible)) }) : formatKm(totalFor(services, null, salon.packages ?? [], eligible))
+                        : formatKm(totalFor(services, m, salon.packages ?? []))}
+                    </Text>
+                  )}
                 </Pressable>
               ))
             )}
@@ -433,6 +477,7 @@ const s = themed(() => StyleSheet.create({
   failed: { ...type.body, padding: space.lg },
   service: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.lg, padding: space.lg },
   price: type.heading,
+  groupHeading: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: space.sm },
   deal: { alignSelf: 'flex-start', overflow: 'hidden', backgroundColor: colors.accent, color: colors.onAccent, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 2, fontWeight: '800', fontSize: 13, marginBottom: 4 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.lg, boxShadow: '0 -4px 16px rgba(33, 26, 41, 0.08)' },
   option: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: space.lg },

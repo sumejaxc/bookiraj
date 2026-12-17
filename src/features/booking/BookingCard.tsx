@@ -5,12 +5,13 @@ import type { MyBooking } from '../../api/booking';
 import { formatKm } from '../../lib/format';
 import { colors, fonts, radius, space, themed, type } from '../../lib/theme';
 import { dateParts, localDate, localDateLabel, localTime, shiftDate, todayLocal } from '../../lib/time';
+import { Photo } from '../../components/ui';
 import { WhoAndWhere } from './VisitParts';
 
 type Props = { booking: MyBooking; onPress: () => void; children?: React.ReactNode };
 
 // "Today", "Tomorrow", "In 3 days"; further off, the date says enough.
-function useSoon(startsAt: string) {
+export function useSoon(startsAt: string) {
   const { t } = useTranslation();
   const day = localDate(startsAt);
   const today = todayLocal();
@@ -58,27 +59,43 @@ export function NextBooking({ booking: b, onPress, children }: Props) {
   );
 }
 
-// Every other appointment: the date as a block, then what and with whom.
+// Every other appointment: the date as a block, then when, with whom and what.
 export function BookingRow({ booking: b, past, onPress, children }: Props & { past?: boolean }) {
   const { t } = useTranslation();
   const cancelled = b.status === 'cancelled';
   const day = localDate(b.startsAt);
   const quiet = past || cancelled;
+  const soon = useSoon(b.startsAt);
+  const weekday = t(`booking.weekdayShort${dateParts(day).weekday}`);
+  const shown = b.services.slice(0, 2);
+  const more = b.services.length - shown.length;
   return (
-    <View style={s.row}>
+    <View style={[s.row, quiet && s.rowQuiet]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${t('bookings.details')}: ${b.salonName}`} style={s.head} onPress={onPress}>
         <View style={[s.block, quiet && s.blockQuiet]}>
           <Text style={[s.blockDay, quiet && s.quietText]}>{Number(day.slice(8))}</Text>
           <Text style={[s.blockMonth, quiet && s.quietText]}>{t(`search.month${Number(day.slice(5, 7))}`).slice(0, 3)}</Text>
         </View>
         <View style={s.what}>
-          <Text style={type.heading}>{b.salonName}</Text>
-          <Text style={type.strong}>{`${localTime(b.startsAt)}, ${b.staffName}`}</Text>
-          <Text style={type.muted}>{b.services.join(', ')}</Text>
-          {cancelled ? <Text style={s.cancelled}>{t('bookings.cancelled')}</Text> : null}
+          <View style={s.titleLine}>
+            <Text style={[type.heading, { flex: 1 }]} numberOfLines={1}>{b.salonName}</Text>
+            {!quiet && soon ? <Text style={s.soonPill}>{soon}</Text> : null}
+          </View>
+          <Text style={s.when}>{`${weekday}, ${localTime(b.startsAt)}`}</Text>
+          <View style={s.who}>
+            <Photo uri={b.staffPhotoUrl ?? null} name={b.staffName} style={s.avatar} />
+            <Text style={type.muted} numberOfLines={1}>{b.staffName}</Text>
+          </View>
+        </View>
+      </Pressable>
+      <View style={s.foot}>
+        <View style={s.tags}>
+          {shown.map((x) => <Text key={x} style={s.tag} numberOfLines={1}>{x}</Text>)}
+          {more > 0 ? <Text style={s.tag}>{`+${more}`}</Text> : null}
         </View>
         {b.total != null ? <Text style={[s.price, cancelled && s.struck]}>{formatKm(b.total)}</Text> : null}
-      </Pressable>
+      </View>
+      {cancelled ? <Text style={s.cancelled}>{t('bookings.cancelled')}</Text> : null}
       {b.note ? <Text style={s.note}>{`${t('booking.yourNote')}: ${b.note}`}</Text> : null}
       {children}
     </View>
@@ -103,7 +120,16 @@ const s = themed(() => StyleSheet.create({
   more: { ...type.strong, fontSize: 14, color: colors.primary },
   note: type.muted,
   row: { backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  rowQuiet: { backgroundColor: colors.background, opacity: 0.92 },
   head: { flexDirection: 'row', gap: space.lg },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  soonPill: { overflow: 'hidden', backgroundColor: colors.accent, color: colors.onAccent, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3, fontSize: 12, fontWeight: '800' },
+  when: { ...type.strong, fontSize: 17 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  avatar: { width: 22, height: 22, borderRadius: 11 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
+  tags: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  tag: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4, fontSize: 13, color: colors.text },
   block: { width: 62, height: 68, borderRadius: radius.md, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
   blockQuiet: { backgroundColor: colors.surface },
   blockDay: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.onBrand },

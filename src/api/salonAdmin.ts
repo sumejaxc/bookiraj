@@ -12,7 +12,14 @@ export type ServiceInput = {
   waitMinutes: number;
   finishMinutes: number;
   cleanupMinutes: number;
+  // Its colour on the calendar; empty lets the app choose.
+  color?: string | null;
   staffIds: string[];
+  // A group heading such as "Šišanje", and whether it goes first on the salon's page.
+  category?: string | null;
+  featured?: boolean;
+  // Each worker's own price for this service; missing or null = the service's price.
+  staffPrices?: Record<string, number | null>;
 };
 
 export type SalonPatch = {
@@ -123,6 +130,9 @@ export async function saveService(input: ServiceInput): Promise<string> {
     wait_minutes: input.waitMinutes,
     finish_minutes: input.finishMinutes,
     cleanup_minutes: input.cleanupMinutes,
+    category: input.category?.trim().slice(0, 40) || null,
+    featured: !!input.featured,
+    color: input.color ?? null,
   };
   const { data, error } = await supabase
     .from('services')
@@ -136,6 +146,8 @@ export async function saveService(input: ServiceInput): Promise<string> {
   const { error: linkError } = await supabase.rpc('set_service_staff', {
     p_service_id: serviceId,
     p_staff_ids: input.staffIds,
+    // Prices are sent only when the form showed them, so a salon on one price keeps what workers had.
+    ...(input.staffPrices ? { p_prices: input.staffIds.map((id) => input.staffPrices![id] ?? null) } : {}),
   });
   if (linkError) throw linkError;
   return serviceId;
@@ -284,4 +296,17 @@ export async function removeStaffPhoto(photoId: string): Promise<void> {
 
 export function photoUrl(path: string): string {
   return supabase.storage.from('salon-photos').getPublicUrl(path).data.publicUrl;
+}
+
+export type PriceMode = 'salon' | 'worker';
+
+export async function getPriceMode(salonId: string): Promise<PriceMode> {
+  const { data, error } = await supabase.from('salons').select('price_mode').eq('id', salonId).single();
+  if (error) throw error;
+  return data.price_mode === 'worker' ? 'worker' : 'salon';
+}
+
+export async function setPriceMode(salonId: string, mode: PriceMode): Promise<void> {
+  const { error } = await supabase.from('salons').update({ price_mode: mode }).eq('id', salonId);
+  if (error) throw error;
 }

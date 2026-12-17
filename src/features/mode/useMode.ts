@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { useSession } from '../auth/useSession';
 
 export type Mode = 'client' | 'salon';
-export type SalonSummary = { id: string; name: string };
+export type SalonSummary = { id: string; name: string; role?: string };
 
 let override: Mode | null = null;
 let selectedSalonId: string | null = null;
@@ -41,7 +41,7 @@ export function useMode() {
   const mo = useSyncExternalStore(subscribe, () => override);
   const sel = useSyncExternalStore(subscribe, () => selectedSalonId);
 
-  const { session } = useSession();
+  const { session, loading } = useSession();
   const uid = session?.user.id;
 
   const { data, isSuccess, isFetching } = useQuery({
@@ -50,7 +50,7 @@ export function useMode() {
     queryFn: async (): Promise<SalonSummary[]> => {
       const { data: rows, error } = await supabase
         .from('salon_members')
-        .select('salon_id, salons(id, name)')
+        .select('salon_id, role, salons(id, name)')
         .eq('user_id', uid as string);
       if (error) throw error;
       const seen = new Set<string>();
@@ -59,7 +59,7 @@ export function useMode() {
         const salon = Array.isArray(r.salons) ? r.salons[0] : r.salons;
         if (!salon || seen.has(salon.id)) continue;
         seen.add(salon.id);
-        out.push({ id: salon.id, name: salon.name });
+        out.push({ id: salon.id, name: salon.name, role: r.role });
       }
       return out;
     },
@@ -71,11 +71,13 @@ export function useMode() {
   const salonId = canUseSalon ? (salons.find((s) => s.id === sel)?.id ?? salons[0].id) : null;
 
   // True once we know the memberships (or there is no user): routing may decide.
-  const settled = !uid || (isSuccess && !isFetching);
+  const settled = !loading && (!uid || (isSuccess && !isFetching));
 
   return {
     mode,
     canUseSalon,
+    // An owner can't register a second salon.
+    isOwner: salons.some((x) => x.role === 'owner'),
     settled,
     salonId,
     salons,
